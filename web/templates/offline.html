@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hors Ligne - AgriTrust 365</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(135deg, #1a237e 0%, #283593 50%, #303f9f 100%);
+            color: white;
+            padding: 2rem;
+        }
+
+        .offline-container {
+            text-align: center;
+            max-width: 500px;
+        }
+
+        .offline-icon {
+            font-size: 6rem;
+            margin-bottom: 1.5rem;
+            animation: float 3s ease-in-out infinite;
+        }
+
+        @keyframes float {
+
+            0%,
+            100% {
+                transform: translateY(0);
+            }
+
+            50% {
+                transform: translateY(-10px);
+            }
+        }
+
+        h1 {
+            font-size: 2rem;
+            margin-bottom: 1rem;
+            font-weight: 600;
+        }
+
+        p {
+            font-size: 1.1rem;
+            opacity: 0.9;
+            line-height: 1.6;
+            margin-bottom: 2rem;
+        }
+
+        .offline-actions {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            align-items: center;
+        }
+
+        .btn {
+            display: inline-block;
+            padding: 0.875rem 2rem;
+            border-radius: 50px;
+            font-size: 1rem;
+            font-weight: 600;
+            text-decoration: none;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            border: none;
+        }
+
+        .btn-primary {
+            background: #4CAF50;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #43a047;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 15px rgba(76, 175, 80, 0.4);
+        }
+
+        .btn-secondary {
+            background: transparent;
+            color: white;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+        }
+
+        .btn-secondary:hover {
+            background: rgba(255, 255, 255, 0.1);
+            border-color: rgba(255, 255, 255, 0.5);
+        }
+
+        .offline-features {
+            margin-top: 3rem;
+            padding: 1.5rem;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 16px;
+            text-align: left;
+        }
+
+        .offline-features h3 {
+            margin-bottom: 1rem;
+            font-size: 1rem;
+            opacity: 0.9;
+        }
+
+        .feature-list {
+            list-style: none;
+        }
+
+        .feature-list li {
+            padding: 0.5rem 0;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            font-size: 0.9rem;
+            opacity: 0.85;
+        }
+
+        .feature-list .icon {
+            font-size: 1.2rem;
+        }
+
+        .status-indicator {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            margin-top: 2rem;
+            font-size: 0.85rem;
+            opacity: 0.7;
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #ff9800;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+
+            0%,
+            100% {
+                opacity: 1;
+            }
+
+            50% {
+                opacity: 0.4;
+            }
+        }
+
+        /* Draft button */
+        .btn-draft {
+            background: linear-gradient(135deg, #ff9800 0%, #f57c00 100%);
+            color: white;
+        }
+
+        .btn-draft:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 15px rgba(255, 152, 0, 0.4);
+        }
+    </style>
+</head>
+
+<body>
+    <div class="offline-container">
+        <div class="offline-icon">📡</div>
+
+        <h1>Vous êtes hors ligne</h1>
+
+        <p>
+            Pas de connexion Internet détectée. Certaines fonctionnalités
+            restent disponibles en mode hors ligne.
+        </p>
+
+        <div class="offline-actions">
+            <button class="btn btn-primary" onclick="tryReconnect()">
+                🔄 Réessayer la connexion
+            </button>
+
+            <button class="btn btn-draft" onclick="openDraftMode()">
+                ✏️ Créer un brouillon de sinistre
+            </button>
+
+            <button class="btn btn-secondary" onclick="viewCachedData()">
+                📋 Voir mes données enregistrées
+            </button>
+        </div>
+
+        <div class="offline-features">
+            <h3>✅ Disponible hors ligne :</h3>
+            <ul class="feature-list">
+                <li>
+                    <span class="icon">📝</span>
+                    <span>Créer des brouillons de déclaration de sinistre</span>
+                </li>
+                <li>
+                    <span class="icon">📷</span>
+                    <span>Prendre des photos pour documentation</span>
+                </li>
+                <li>
+                    <span class="icon">💾</span>
+                    <span>Consulter les données déjà chargées</span>
+                </li>
+                <li>
+                    <span class="icon">🔄</span>
+                    <span>Synchronisation automatique au retour en ligne</span>
+                </li>
+            </ul>
+        </div>
+
+        <div class="status-indicator">
+            <div class="status-dot"></div>
+            <span>En attente de connexion...</span>
+        </div>
+    </div>
+
+    <script>
+        // Check for online status periodically
+        setInterval(() => {
+            if (navigator.onLine) {
+                window.location.reload();
+            }
+        }, 5000);
+
+        // Listen for online event
+        window.addEventListener('online', () => {
+            window.location.href = '/';
+        });
+
+        function tryReconnect() {
+            if (navigator.onLine) {
+                window.location.href = '/';
+            } else {
+                alert('Toujours hors ligne. Vérifiez votre connexion Internet.');
+            }
+        }
+
+        function openDraftMode() {
+            // Open draft creation in IndexedDB
+            const modal = document.createElement('div');
+            modal.innerHTML = `
+                <div style="position: fixed; inset: 0; background: rgba(0,0,0,0.8); display: flex; align-items: center; justify-content: center; z-index: 1000; padding: 1rem;">
+                    <div style="background: white; border-radius: 16px; padding: 2rem; max-width: 400px; width: 100%; color: #333;">
+                        <h2 style="margin-bottom: 1rem; color: #1a237e;">📝 Brouillon Hors Ligne</h2>
+                        <form id="draftForm">
+                            <div style="margin-bottom: 1rem;">
+                                <label style="display: block; margin-bottom: 0.25rem; font-weight: 500;">Culture</label>
+                                <select name="culture" style="width: 100%; padding: 0.5rem; border: 1px solid #ddd; border-radius: 8px;">
+                                    <option>Blé</option>
+                                    <option>Orge</option>
+                                    <option>Olives</option>
+                                    <option>Dattes</option>
+                                    <option>Agrumes</option>
+                                </select>
+                            </div>
+                            <div style="margin-bottom: 1rem;">
+                                <label style="display: block; margin-bottom: 0.25rem; font-weight: 500;">Surface (ha)</label>
+                                <input type="number" name="surface" placeholder="Ex: 5.5" style="width: 100%; padding: 0.5rem; border: 1px solid #ddd; border-radius: 8px;">
+                            </div>
+                            <div style="margin-bottom: 1rem;">
+                                <label style="display: block; margin-bottom: 0.25rem; font-weight: 500;">Description</label>
+                                <textarea name="description" rows="3" placeholder="Décrivez le sinistre..." style="width: 100%; padding: 0.5rem; border: 1px solid #ddd; border-radius: 8px; resize: none;"></textarea>
+                            </div>
+                            <div style="margin-bottom: 1rem;">
+                                <label style="display: block; margin-bottom: 0.25rem; font-weight: 500;">📷 Photo (optionnel)</label>
+                                <input type="file" name="photo" accept="image/*" capture="environment" style="width: 100%;">
+                            </div>
+                            <div style="display: flex; gap: 0.5rem;">
+                                <button type="submit" style="flex: 1; padding: 0.75rem; background: #4CAF50; color: white; border: none; border-radius: 8px; font-weight: 600; cursor: pointer;">
+                                    💾 Sauvegarder
+                                </button>
+                                <button type="button" onclick="this.closest('div[style*=\"fixed\"]').remove()" style="padding: 0.75rem 1rem; background: #f5f5f5; border: none; border-radius: 8px; cursor: pointer;">
+                                    ✕
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            `;
+            document.body.appendChild(modal);
+
+            document.getElementById('draftForm').onsubmit = async (e) => {
+                e.preventDefault();
+                const formData = new FormData(e.target);
+                const draft = {
+                    id: Date.now(),
+                    culture: formData.get('culture'),
+                    surface: formData.get('surface'),
+                    description: formData.get('description'),
+                    date: new Date().toISOString(),
+                    synced: false
+                };
+
+                // Save to IndexedDB
+                await saveDraft(draft);
+                alert('✅ Brouillon sauvegardé ! Il sera envoyé automatiquement au retour en ligne.');
+                modal.remove();
+            };
+        }
+
+        async function saveDraft(draft) {
+            return new Promise((resolve, reject) => {
+                const request = indexedDB.open('agritrust-offline', 1);
+
+                request.onupgradeneeded = (e) => {
+                    const db = e.target.result;
+                    if (!db.objectStoreNames.contains('drafts')) {
+                        db.createObjectStore('drafts', { keyPath: 'id' });
+                    }
+                };
+
+                request.onsuccess = (e) => {
+                    const db = e.target.result;
+                    const tx = db.transaction('drafts', 'readwrite');
+                    tx.objectStore('drafts').add(draft);
+                    tx.oncomplete = () => resolve();
+                    tx.onerror = () => reject(tx.error);
+                };
+            });
+        }
+
+        async function viewCachedData() {
+            // Display cached drafts
+            const request = indexedDB.open('agritrust-offline', 1);
+
+            request.onsuccess = (e) => {
+                const db = e.target.result;
+                if (!db.objectStoreNames.contains('drafts')) {
+                    alert('Aucune donnée en cache.');
+                    return;
+                }
+
+                const tx = db.transaction('drafts', 'readonly');
+                const store = tx.objectStore('drafts');
+                const all = store.getAll();
+
+                all.onsuccess = () => {
+                    const drafts = all.result;
+                    if (drafts.length === 0) {
+                        alert('Aucun brouillon sauvegardé.');
+                    } else {
+                        let msg = `📋 ${drafts.length} brouillon(s) en attente:\n\n`;
+                        drafts.forEach((d, i) => {
+                            msg += `${i + 1}. ${d.culture} - ${d.surface}ha\n   ${d.description.substring(0, 30)}...\n\n`;
+                        });
+                        alert(msg);
+                    }
+                };
+            };
+        }
+    </script>
+</body>
+
+</html>

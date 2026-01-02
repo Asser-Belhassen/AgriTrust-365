@@ -1,0 +1,220 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="space-y-8">
+    <!-- Header -->
+    <div class="md:flex md:items-center md:justify-between">
+        <div class="flex-1 min-w-0">
+            <h2 class="text-2xl font-bold leading-7 text-gray-900 sm:text-3xl sm:truncate">
+                📊 Console Analytics
+            </h2>
+            <p class="mt-1 text-sm text-gray-500">
+                Vue d'ensemble des performances du portefeuille et des risques climatiques.
+            </p>
+        </div>
+        <div class="mt-4 flex md:mt-0 md:ml-4">
+            <a href="{{ url_for('export.export_csv') }}"
+                class="inline-flex items-center px-4 py-2 border border-transparent rounded-lg shadow-sm text-sm font-bold text-white bg-gray-900 hover:bg-gray-800 transition-all focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-gray-500">
+                <i class="fas fa-file-csv mr-2"></i> Exporter Data (CSV)
+            </a>
+        </div>
+    </div>
+
+    <!-- Stats Row -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+        <!-- Card 1 -->
+        <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+            <div class="flex flex-col">
+                <span class="text-xs font-bold text-gray-400 uppercase tracking-widest mb-2">Total Sinistres</span>
+                <div class="flex items-baseline text-4xl font-black text-gray-900">
+                    <span class="stat-value hidden">{{ stats.total_claims }}</span>
+                    <div class="h-8 w-16 bg-slate-200 animate-pulse rounded stat-skeleton"></div>
+                </div>
+                <div class="mt-4 flex items-center text-sm font-semibold text-emerald-600">
+                    <i class="fas fa-arrow-up mr-1 text-xs"></i>
+                    <span>+12% <span class="text-gray-400 font-normal ml-1">vs N-1</span></span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Card 2 -->
+        <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+            <div class="flex flex-col">
+                <span class="text-xs font-bold text-gray-400 uppercase tracking-widest mb-2">Montant Indemnisé</span>
+                <div class="flex items-baseline text-4xl font-black text-gray-900">
+                    <span class="stat-value hidden">
+                        {{ "{:,.0f}".format(stats.total_indemnity) }}
+                        <span class="ml-2 text-lg font-bold text-gray-400">TND</span>
+                    </span>
+                    <div class="h-8 w-32 bg-slate-200 animate-pulse rounded stat-skeleton"></div>
+                </div>
+                <div class="mt-4 flex items-center text-sm font-semibold text-gray-400 italic">
+                    Cumul annuel
+                </div>
+            </div>
+        </div>
+
+        <!-- Card 3 -->
+        <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+            <div class="flex flex-col">
+                <span class="text-xs font-bold text-gray-400 uppercase tracking-widest mb-2">Santé Végétale
+                    (NDVI)</span>
+                <div class="flex items-baseline text-4xl font-black text-emerald-600">
+                    <span class="stat-value hidden">{{ "{:.2f}".format(stats.avg_ndvi) }}</span>
+                    <div class="h-8 w-20 bg-slate-200 animate-pulse rounded stat-skeleton"></div>
+                </div>
+                <div class="mt-4 flex items-center text-sm font-semibold text-emerald-600">
+                    <span class="bg-emerald-100 px-2 py-0.5 rounded text-[10px] uppercase">Stable</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Card 4 -->
+        <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+            <div class="flex flex-col">
+                <span class="text-xs font-bold text-gray-400 uppercase tracking-widest mb-2">Fraudes Évitées</span>
+                <div class="flex items-baseline text-4xl font-black text-gray-900">
+                    <span class="stat-value hidden">
+                        {{ "{:,.0f}".format(stats.fraud_prevented) }}
+                        <span class="ml-2 text-lg font-bold text-gray-400">TND</span>
+                    </span>
+                    <div class="h-8 w-32 bg-slate-200 animate-pulse rounded stat-skeleton"></div>
+                </div>
+                <div class="mt-4 flex items-center text-sm font-semibold text-blue-600">
+                    <i class="fas fa-shield-alt mr-1"></i> Mode IA Actif
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Charts Row -->
+    <div class="grid grid-cols-1 lg:grid-cols-4 gap-6">
+        <!-- Regional Chart -->
+        <div class="lg:col-span-3 bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+            <div class="px-6 py-4 border-b border-gray-100 flex justify-between items-center">
+                <h3 class="text-sm font-bold text-gray-900 uppercase tracking-wider">Répartition Régionale</h3>
+                <span class="text-[10px] text-gray-400">Source: Database Sonbla</span>
+            </div>
+            <div class="p-6 h-80">
+                <canvas id="regionalChart"></canvas>
+            </div>
+        </div>
+
+        <!-- Risk Segment Chart -->
+        <div class="lg:col-span-1 bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+            <div class="px-6 py-4 border-b border-gray-100 text-center">
+                <h3 class="text-sm font-bold text-gray-900 uppercase tracking-wider">Segmentation Risque</h3>
+            </div>
+            <div class="p-6 h-80 flex flex-col justify-center">
+                <canvas id="segmentChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- Detailed Table -->
+    <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+        <div class="px-6 py-4 border-b border-gray-100 bg-gray-50/50">
+            <h3 class="text-sm font-bold text-gray-900 uppercase tracking-wider">Détail par Gouvernorat</h3>
+        </div>
+        <div class="overflow-x-auto text-sm text-gray-600">
+            <table class="min-w-full divide-y divide-gray-200">
+                <thead class="bg-gray-50">
+                    <tr>
+                        <th class="px-6 py-3 text-left text-xs font-bold text-gray-400 uppercase tracking-widest">Région
+                        </th>
+                        <th class="px-6 py-3 text-right text-xs font-bold text-gray-400 uppercase tracking-widest">Cas
+                        </th>
+                        <th class="px-6 py-3 text-right text-xs font-bold text-gray-400 uppercase tracking-widest">
+                            Montant</th>
+                        <th class="px-6 py-3 text-center text-xs font-bold text-gray-400 uppercase tracking-widest">
+                            Tendance</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-200">
+                    {% for row in regional_risk %}
+                    <tr class="hover:bg-gray-50 transition-colors">
+                        <td class="px-6 py-4 whitespace-nowrap font-semibold text-gray-900">{{ row.gouvernorat }}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-right">{{ row.count }}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-right font-bold text-gray-700">{{
+                            "{:,.0f}".format(row.total) }} TND</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-center">
+                            <span
+                                class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-800">
+                                <i class="fas fa-arrow-up mr-1 text-[8px]"></i> HAUSSE
+                            </span>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Chart.js -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    const chartData = {{ chart_data | tojson | safe }};
+
+    new Chart(document.getElementById('regionalChart'), {
+        type: 'bar',
+        data: {
+            labels: chartData.regional_labels,
+            datasets: [{
+                label: 'Sinistres',
+                data: chartData.regional_counts,
+                backgroundColor: '#10b981',
+                borderRadius: 4,
+                barThickness: 30
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    grid: { color: '#f3f4f6' },
+                    ticks: { font: { size: 10, weight: 'bold' }, color: '#9ca3af' }
+                },
+                x: {
+                    grid: { display: false },
+                    ticks: { font: { size: 10, weight: 'bold' }, color: '#9ca3af' }
+                }
+            }
+        }
+    });
+
+    new Chart(document.getElementById('segmentChart'), {
+        type: 'doughnut',
+        data: {
+            labels: chartData.segment_labels,
+            datasets: [{
+                data: chartData.segment_counts,
+                backgroundColor: ['#ef4444', '#f59e0b', '#fbbf24', '#10b981'],
+                borderWidth: 0,
+                hoverOffset: 10
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            cutout: '70%',
+            plugins: {
+                legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 10, weight: 'bold' }, padding: 15 } }
+            }
+        }
+    });
+    // Simulate Loading for UX
+    document.addEventListener('DOMContentLoaded', () => {
+        setTimeout(() => {
+            const skeletons = document.querySelectorAll('.stat-skeleton');
+            const values = document.querySelectorAll('.stat-value');
+
+            skeletons.forEach(s => s.classList.add('hidden'));
+            values.forEach(v => v.classList.remove('hidden'));
+        }, 1000);
+    });
+</script>
+{% endblock %}

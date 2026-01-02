@@ -1,0 +1,142 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="space-y-6">
+    <div class="md:flex md:items-center md:justify-between">
+        <div class="flex-1 min-w-0">
+            <h2 class="text-2xl font-bold leading-7 text-gray-900 sm:text-3xl sm:truncate">
+                Comparateur de Contrats
+            </h2>
+            <p class="mt-1 text-sm text-gray-500">
+                Analyse sémantique des différences entre versions 2024 et 2025.
+            </p>
+        </div>
+    </div>
+
+    <!-- Controls -->
+    <div class="bg-white shadow rounded-lg p-6">
+        <form action="{{ url_for('admin.contracts') }}" method="get" class="flex flex-col sm:flex-row gap-4 items-end">
+            <div class="w-full sm:flex-1">
+                <label for="topic" class="block text-sm font-medium text-gray-700">Module d'Analyse</label>
+                <select name="topic" id="topic"
+                    class="mt-1 block w-full pl-3 pr-10 py-2 text-base border-gray-300 focus:outline-none focus:ring-emerald-500 focus:border-emerald-500 sm:text-sm rounded-md">
+                    <option value="" disabled selected>Choisir un sujet...</option>
+                    <option value="exclusions" {% if topic=='exclusions' %}selected{% endif %}>Exclusions & Clauses
+                    </option>
+                    <option value="franchise" {% if topic=='franchise' %}selected{% endif %}>Franchises & Seuils
+                    </option>
+                    <option value="force_majeure" {% if topic=='force_majeure' %}selected{% endif %}>Force Majeure
+                    </option>
+                </select>
+            </div>
+            <button type="submit"
+                class="w-full sm:w-auto flex justify-center py-2 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-emerald-600 hover:bg-emerald-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-emerald-500">
+                <i class="fas fa-search mr-2"></i> Comparer
+            </button>
+        </form>
+    </div>
+
+    {% if comparison %}
+    <!-- Summary -->
+    <div class="bg-white shadow rounded-lg overflow-hidden border-l-4 border-blue-500">
+        <div class="px-4 py-5 sm:px-6 bg-gray-50 flex justify-between items-center">
+            <h3 class="text-lg leading-6 font-medium text-gray-900">Synthèse IA</h3>
+        </div>
+        <div class="p-6">
+            <div class="mb-4">
+                <span class="font-semibold text-gray-700">Impact Estimé:</span>
+                <span class="ml-2 text-gray-900">{{ comparison.impact }}</span>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div>
+                    <h4 class="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">Ajouts / Modifications
+                    </h4>
+                    <ul class="space-y-2">
+                        {% for item in comparison.added + comparison.modified %}
+                        <li class="bg-green-50 text-green-900 p-2 rounded text-sm border border-green-100">
+                            <span class="font-bold">[{{ item.source }}]</span> {{ item.text }}
+                        </li>
+                        {% else %}
+                        <li class="text-sm text-gray-400 italic">Aucun changement majeur.</li>
+                        {% endfor %}
+                    </ul>
+                </div>
+                <div>
+                    <h4 class="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">Suppressions</h4>
+                    <ul class="space-y-2">
+                        {% for item in comparison.removed %}
+                        <li class="bg-red-50 text-red-900 p-2 rounded text-sm border border-red-100">
+                            <span class="font-bold">[{{ item.source }}]</span> {{ item.text }}
+                        </li>
+                        {% else %}
+                        <li class="text-sm text-gray-400 italic">Aucune suppression majeure.</li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Details Side-by-Side -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- Old Version -->
+        <div class="bg-white shadow rounded-lg flex flex-col h-full border border-gray-200">
+            <div class="px-4 py-3 bg-gray-50 border-b border-gray-200 rounded-t-lg">
+                <div class="flex justify-between items-center">
+                    <h3 class="text-sm font-medium text-gray-900">Version 2024</h3>
+                    <span
+                        class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-gray-100 text-gray-800">Source
+                        A</span>
+                </div>
+            </div>
+
+            <div
+                class="p-4 flex-grow bg-white font-mono text-sm text-gray-600 whitespace-pre-wrap leading-relaxed overflow-y-auto max-h-[500px]">
+                {{ comparison.raw_text_old }}
+            </div>
+
+            <div class="px-4 py-3 bg-gray-50 border-t border-gray-200 rounded-b-lg text-xs text-gray-500">
+                Sources:
+                {% for src in comparison.sources_old %}
+                <span class="bg-gray-200 px-1 rounded ml-1">p.{{ src.page }}</span>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- New Version -->
+        <div
+            class="bg-white shadow rounded-lg flex flex-col h-full border border-emerald-200 ring-1 ring-emerald-500 ring-opacity-50">
+            <div class="px-4 py-3 bg-emerald-50 border-b border-emerald-200 rounded-t-lg">
+                <div class="flex justify-between items-center">
+                    <h3 class="text-sm font-medium text-emerald-900">Version 2025 (Proposée)</h3>
+                    <span
+                        class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-emerald-100 text-emerald-800">Source
+                        B</span>
+                </div>
+            </div>
+
+            <div
+                class="p-4 flex-grow bg-emerald-50/20 font-mono text-sm text-gray-900 whitespace-pre-wrap leading-relaxed overflow-y-auto max-h-[500px]">
+                {{ comparison.raw_text_new }}
+            </div>
+
+            <div class="px-4 py-3 bg-emerald-50 border-t border-emerald-200 rounded-b-lg text-xs text-emerald-600">
+                Sources:
+                {% for src in comparison.sources_new %}
+                <span class="bg-emerald-100 px-1 rounded ml-1">p.{{ src.page }}</span>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+    {% else %}
+    <!-- Placeholder -->
+    <div class="text-center py-24 bg-white shadow rounded-lg border-2 border-dashed border-gray-300">
+        <i class="fas fa-search text-gray-300 text-5xl mb-4"></i>
+        <h3 class="text-lg font-medium text-gray-900">Démarrez une comparaison</h3>
+        <p class="mt-1 text-sm text-gray-500">Sélectionnez un module d'analyse ci-dessus pour voir les différences.</p>
+    </div>
+    {% endif %}
+
+</div>
+{% endblock %}

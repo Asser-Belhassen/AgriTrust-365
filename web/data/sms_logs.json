@@ -1,0 +1,132 @@
+[
+  {
+    "timestamp": "2026-01-01T18:16:54.663362",
+    "recipient": "+21612345678",
+    "type": "raw",
+    "message": "Test: Votre sinistre a ete enregistre",
+    "success": true,
+    "provider": "mock",
+    "message_sid": "MOCK-1767287814.663285",
+    "error": null
+  },
+  {
+    "timestamp": "2026-01-01T18:16:54.667128",
+    "recipient": "+21698765432",
+    "type": "claim_approved",
+    "message": "AgriTrust 365: Bonne nouvelle! Votre sinistre FARM...",
+    "success": true,
+    "provider": "mock",
+    "message_sid": "MOCK-1767287814.667086",
+    "error": null
+  },
+  {
+    "timestamp": "2026-01-01T18:18:04.253014",
+    "recipient": "+21612345678",
+    "type": "raw",
+    "message": "Test: Votre sinistre a \u00e9t\u00e9 enregistr\u00e9 avec succ\u00e8s.",
+    "success": true,
+    "provider": "mock",
+    "message_sid": "MOCK-1767287884.252952",
+    "error": null
+  },
+  {
+    "timestamp": "2026-01-01T18:18:04.255438",
+    "recipient": "+21698765432",
+    "type": "claim_approved",
+    "message": "AgriTrust 365: Bonne nouvelle! Votre sinistre FARM...",
+    "success": true,
+    "provider": "mock",
+    "message_sid": "MOCK-1767287884.255403",
+    "error": null
+  },
+  {
+    "timestamp": "2026-01-01T18:18:04.270627",
+    "recipient": "+21655555555",
+    "type": "expert_visit",
+    "message": "AgriTrust 365: Un expert visitera votre exploitati...",
+    "success": true,
+    "provider": "mock",
+    "message_sid": "MOCK-1767287884.270579",
+    "error": null
+  },
+  {
+    "timestamp": "2026-01-01T18:18:04.290370",
+    "recipient": "+21699999999",
+    "type": "payment_sent",
+    "message": "AgriTrust 365: Votre indemnisation de 7,500.50 TND...",
+    "success": true,
+    "provider": "mock",
+    "message_sid": "MOCK-1767287884.290338",
+    "error": null
+  },
+  {
+    "timestamp": "2026-01-01T18:25:13.645562",
+    "recipient": "+216-XX-XXX-XXX",
+    "type": "claim_approved",
+    "message": "AgriTrust 365: Bonne nouvelle! Votre sinistre FARM...",
+    "success": true,
+    "provider": "mock",
+    "message_sid": "MOCK-1767288313.645503",
+    "error": null
+  },
+  {
+    "timestamp": "2026-01-01T18:26:46.241201",
+    "recipient": "+216-XX-XXX-XXX",
+    "type": "claim_approved",
+    "message": "AgriTrust 365: Bonne nouvelle! Votre sinistre FARM...",
+    "success": true,
+    "provider": "mock",
+    "message_sid": "MOCK-1767288406.240948",
+    "error": null
+  },
+  {
+    "timestamp": "2026-01-01T19:15:58.765828",
+    "recipient": "+216-XX-XXX-XXX",
+    "type": "claim_approved",
+    "message": "AgriTrust 365: Bonne nouvelle! Votre sinistre FARM...",
+    "success": true,
+    "provider": "mock",
+    "message_sid": "MOCK-1767291358.765751",
+    "error": null
+  },
+  {
+    "timestamp": "2026-01-01T19:30:02.975211",
+    "recipient": "+216-XX-XXX-XXX",
+    "type": "claim_approved",
+    "message": "AgriTrust 365: Bonne nouvelle! Votre sinistre FARM...",
+    "success": true,
+    "provider": "mock",
+    "message_sid": "MOCK-1767292202.975163",
+    "error": null
+  },
+  {
+    "timestamp": "2026-01-01T20:46:46.030947",
+    "recipient": "+216-XX-XXX-XXX",
+    "type": "claim_approved",
+    "message": "AgriTrust 365: Bonne nouvelle! Votre sinistre FARM...",
+    "success": true,
+    "provider": "mock",
+    "message_sid": "MOCK-1767296806.030838",
+    "error": null
+  },
+  {
+    "timestamp": "2026-01-01T20:59:36.207215",
+    "recipient": "+216-XX-XXX-XXX",
+    "type": "claim_approved",
+    "message": "AgriTrust 365: Bonne nouvelle! Votre sinistre FARM...",
+    "success": true,
+    "provider": "mock",
+    "message_sid": "MOCK-1767297576.207178",
+    "error": null
+  },
+  {
+    "timestamp": "2026-01-02T16:01:56.170712",
+    "recipient": "+216-XX-XXX-XXX",
+    "type": "claim_approved",
+    "message": "AgriTrust 365: Bonne nouvelle! Votre sinistre FARM...",
+    "success": true,
+    "provider": "mock",
+    "message_sid": "MOCK-1767366116.170583",
+    "error": null
+  }
+]

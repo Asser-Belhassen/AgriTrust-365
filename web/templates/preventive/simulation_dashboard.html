@@ -1,0 +1,244 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="space-y-6">
+    <div class="md:flex md:items-center md:justify-between">
+        <div class="flex-1 min-w-0">
+            <h2 class="text-2xl font-bold leading-7 text-gray-900 sm:text-3xl sm:truncate">
+                ⚠️ Simulation "What-If"
+            </h2>
+            <p class="mt-1 text-sm text-gray-500">
+                Mode Sandbox : Simulez des scénarios climatiques extrêmes sans polluer la base de production.
+            </p>
+        </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+        <!-- Left Column: Controls -->
+        <div class="lg:col-span-1 bg-white shadow rounded-lg">
+            <div class="px-4 py-5 border-b border-gray-200 sm:px-6">
+                <h3 class="text-lg leading-6 font-medium text-gray-900">Paramètres</h3>
+            </div>
+            <div class="p-6">
+                <form id="simForm" class="space-y-6">
+                    <div>
+                        <label for="eventType" class="block text-sm font-medium text-gray-700">Type d'événement</label>
+                        <select id="eventType"
+                            class="mt-1 block w-full pl-3 pr-10 py-2 text-base border-gray-300 focus:outline-none focus:ring-emerald-500 focus:border-emerald-500 sm:text-sm rounded-md">
+                            <option value="drought">☀️ Sécheresse</option>
+                            <option value="hail">❄️ Grêle</option>
+                            <option value="flood">💧 Inondation</option>
+                            <option value="frost">🧊 Gel</option>
+                            <option value="fire">🔥 Incendie</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label for="riskLevel" class="block text-sm font-medium text-gray-700">Intensité</label>
+                        <select id="riskLevel"
+                            class="mt-1 block w-full pl-3 pr-10 py-2 text-base border-gray-300 focus:outline-none focus:ring-emerald-500 focus:border-emerald-500 sm:text-sm rounded-md">
+                            <option value="high">🔴 Extrême</option>
+                            <option value="moderate">🟠 Modérée</option>
+                            <option value="low">🟢 Faible</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label for="region" class="block text-sm font-medium text-gray-700">Région Cible</label>
+                        <select id="region"
+                            class="mt-1 block w-full pl-3 pr-10 py-2 text-base border-gray-300 focus:outline-none focus:ring-emerald-500 focus:border-emerald-500 sm:text-sm rounded-md">
+                            <option value="Béja">Béja</option>
+                            <option value="Jendouba">Jendouba</option>
+                            <option value="Siliana">Siliana</option>
+                            <option value="Bizerte">Bizerte</option>
+                            <option value="Nabeul">Nabeul</option>
+                            <option value="Kairouan">Kairouan</option>
+                            <option value="Sidi Bouzid">Sidi Bouzid</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label for="cropType" class="block text-sm font-medium text-gray-700">Culture</label>
+                        <select id="cropType"
+                            class="mt-1 block w-full pl-3 pr-10 py-2 text-base border-gray-300 focus:outline-none focus:ring-emerald-500 focus:border-emerald-500 sm:text-sm rounded-md">
+                            <option value="Blé Dur">Blé Dur</option>
+                            <option value="Blé Tendre">Blé Tendre</option>
+                            <option value="Orge">Orge</option>
+                            <option value="Olivier">Olivier</option>
+                            <option value="Agrumes">Agrumes</option>
+                            <option value="Datte">Datte</option>
+                        </select>
+                    </div>
+
+                    <button type="button" onclick="runSimulation()"
+                        class="w-full flex justify-center py-2 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-emerald-600 hover:bg-emerald-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-emerald-500">
+                        Lancer la Simulation
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Right Column: Results -->
+        <div class="lg:col-span-2 space-y-6">
+
+            <!-- Loading -->
+            <div id="loadingSpinner" class="hidden bg-white shadow rounded-lg p-12 text-center">
+                <i class="fas fa-circle-notch fa-spin text-4xl text-emerald-500 mb-4"></i>
+                <p class="text-gray-500">Calcul des impacts en cours...</p>
+            </div>
+
+            <!-- Empty State -->
+            <div id="emptyState"
+                class="bg-white shadow rounded-lg p-12 text-center min-h-[400px] flex flex-col justify-center items-center">
+                <div class="mx-auto h-24 w-24 text-gray-300">
+                    <i class="fas fa-chart-area text-6xl"></i>
+                </div>
+                <h3 class="mt-2 text-sm font-medium text-gray-900">Aucune simulation</h3>
+                <p class="mt-1 text-sm text-gray-500">Sélectionnez les paramètres à gauche pour voir l'impact.</p>
+            </div>
+
+            <!-- Results -->
+            <div id="resultsCard" class="hidden bg-white shadow rounded-lg overflow-hidden">
+                <div class="px-4 py-5 border-b border-gray-200 sm:px-6 bg-gray-50 flex justify-between items-center">
+                    <h3 class="text-lg leading-6 font-medium text-gray-900">Résultats de l'Impact</h3>
+                    <span id="resScore"
+                        class="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-gray-100 text-gray-800">
+                        Score: --
+                    </span>
+                </div>
+
+                <div class="p-6">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+                        <div class="bg-red-50 rounded-lg p-4 border border-red-100">
+                            <p class="text-sm font-medium text-red-600">Coût Estimé</p>
+                            <p id="resPayout" class="text-2xl font-bold text-red-900 mt-1">-- TND</p>
+                        </div>
+                        <div class="bg-blue-50 rounded-lg p-4 border border-blue-100">
+                            <p class="text-sm font-medium text-blue-600">Perte Végétale (NDVI)</p>
+                            <p id="resNdvi" class="text-2xl font-bold text-blue-900 mt-1">--%</p>
+                        </div>
+                    </div>
+
+                    <div class="bg-gray-50 p-4 rounded-md mb-6">
+                        <h4 class="text-sm font-medium text-gray-900 mb-2">Analyse IA</h4>
+                        <p id="resExplanation" class="text-sm text-gray-600">--</p>
+                    </div>
+
+                    <div>
+                        <h4 class="text-sm font-medium text-gray-900 mb-4">Détail des Parcelles Impactées</h4>
+                        <div class="overflow-x-auto">
+                            <table class="min-w-full divide-y divide-gray-200">
+                                <thead class="bg-gray-50">
+                                    <tr>
+                                        <th
+                                            class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                            ID</th>
+                                        <th
+                                            class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                            Exploitant</th>
+                                        <th
+                                            class="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                            Statut</th>
+                                        <th
+                                            class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                            Perte</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="impactTableBody" class="bg-white divide-y divide-gray-200">
+                                    <!-- Rows via JS -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+                <div class="bg-gray-50 px-4 py-4 sm:px-6 text-xs text-gray-500 flex justify-between">
+                    <span id="resAlertId">ID: --</span>
+                    <span id="resSeverity">Gravité: --</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    async function runSimulation() {
+        const loading = document.getElementById('loadingSpinner');
+        const empty = document.getElementById('emptyState');
+        const results = document.getElementById('resultsCard');
+
+        empty.style.display = 'none';
+        results.style.display = 'none';
+        loading.style.display = 'block';
+
+        const data = {
+            event_type: document.getElementById('eventType').value,
+            risk_level: document.getElementById('riskLevel').value,
+            region: document.getElementById('region').value,
+            crop_type: document.getElementById('cropType').value
+        };
+
+        try {
+            const response = await fetch('{{ url_for("preventive.api_simulate_scenario") }}', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+            });
+
+            if (!response.ok) {
+                const text = await response.text();
+                console.error("Server Error:", text);
+                throw new Error("Erreur serveur (HTML). Vérifiez les logs.");
+            }
+
+            const result = await response.json();
+
+            if (result.success) {
+                const sc = result.scenario;
+                document.getElementById('resPayout').innerText = sc.estimated_payout.toLocaleString() + ' TND';
+                document.getElementById('resNdvi').innerText = (sc.ndvi_drop_percent * 100).toFixed(1) + '%';
+                document.getElementById('resScore').innerText = sc.score_category;
+                document.getElementById('resExplanation').innerText = sc.explanation;
+
+                document.getElementById('resAlertId').innerText = 'Ref: ' + sc.alert_id;
+                document.getElementById('resSeverity').innerText = 'Gravité: ' + sc.impact_label;
+
+                const tbody = document.getElementById('impactTableBody');
+                tbody.innerHTML = '';
+                if (sc.impacted_parcels && sc.impacted_parcels.length > 0) {
+                    sc.impacted_parcels.forEach(p => {
+                        const statusClass = p.status === 'Critique' ? 'bg-red-100 text-red-800' : 'bg-yellow-100 text-yellow-800';
+                        const row = `
+                            <tr>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900 font-mono">${p.id}</td>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${p.farmer}</td>
+                                <td class="px-6 py-4 whitespace-nowrap text-center">
+                                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${statusClass}">
+                                        ${p.status}
+                                    </span>
+                                </td>
+                                <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-bold text-gray-900">${p.loss}</td>
+                            </tr>
+                        `;
+                        tbody.innerHTML += row;
+                    });
+                } else {
+                    tbody.innerHTML = '<tr><td colspan="4" class="px-6 py-4 text-center text-sm text-gray-500">Aucune parcelle affectée.</td></tr>';
+                }
+
+                loading.style.display = 'none';
+                results.style.display = 'block';
+            } else {
+                alert('Erreur: ' + result.error);
+                loading.style.display = 'none';
+                empty.style.display = 'flex';
+            }
+        } catch (e) {
+            console.error(e);
+            alert('Erreur technique: ' + e.message);
+            loading.style.display = 'none';
+            empty.style.display = 'flex';
+        }
+    }
+</script>
+{% endblock %}

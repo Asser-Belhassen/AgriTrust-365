@@ -1,0 +1,222 @@
+{% extends "base.html" %}
+
+{% block title %}Scores de Préparation - AgriTrust 365{% endblock %}
+
+{% block content %}
+<style>
+    .scores-page {
+        padding: 2rem;
+        max-width: 1200px;
+        margin: 0 auto;
+    }
+
+    .page-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 2rem;
+    }
+
+    .page-header h1 {
+        color: #1a237e;
+        margin: 0;
+    }
+
+    .back-link {
+        color: #1a237e;
+        text-decoration: none;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .scores-table {
+        width: 100%;
+        background: white;
+        border-radius: 16px;
+        overflow: hidden;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+    }
+
+    .scores-table th {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        padding: 1rem;
+        text-align: left;
+        font-weight: 500;
+    }
+
+    .scores-table td {
+        padding: 1rem;
+        border-bottom: 1px solid #f0f0f0;
+    }
+
+    .scores-table tr:hover {
+        background: #f8f9fa;
+    }
+
+    .score-cell {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+    }
+
+    .score-badge {
+        width: 45px;
+        height: 45px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 700;
+        color: white;
+    }
+
+    .score-badge.excellent {
+        background: linear-gradient(135deg, #4CAF50, #45a049);
+    }
+
+    .score-badge.good {
+        background: linear-gradient(135deg, #2196F3, #1976d2);
+    }
+
+    .score-badge.moderate {
+        background: linear-gradient(135deg, #ff9800, #f57c00);
+    }
+
+    .score-badge.needs_improvement {
+        background: linear-gradient(135deg, #f44336, #d32f2f);
+    }
+
+    .category-label {
+        text-transform: capitalize;
+        font-size: 0.85rem;
+        color: #666;
+    }
+
+    .category-label.excellent {
+        color: #4CAF50;
+    }
+
+    .category-label.good {
+        color: #2196F3;
+    }
+
+    .category-label.moderate {
+        color: #ff9800;
+    }
+
+    .category-label.needs_improvement {
+        color: #f44336;
+    }
+
+    .event-badge {
+        padding: 0.35rem 0.75rem;
+        border-radius: 15px;
+        font-size: 0.85rem;
+        font-weight: 500;
+        background: #f0f0f0;
+    }
+
+    .anticipation-badge {
+        display: inline-block;
+        padding: 0.25rem 0.5rem;
+        border-radius: 8px;
+        font-size: 0.85rem;
+    }
+
+    .anticipation-badge.good {
+        background: #e8f5e9;
+        color: #2e7d32;
+    }
+
+    .anticipation-badge.moderate {
+        background: #fff3e0;
+        color: #ef6c00;
+    }
+
+    .anticipation-badge.low {
+        background: #ffebee;
+        color: #c62828;
+    }
+
+    .empty-state {
+        text-align: center;
+        padding: 3rem;
+        color: #666;
+    }
+</style>
+
+<div class="scores-page">
+    <div class="page-header">
+        <h1>🏆 Scores de Préparation</h1>
+        <a href="{{ url_for('preventive.prevention_dashboard') }}" class="back-link">
+            ← Retour au dashboard
+        </a>
+    </div>
+
+    {% if scores %}
+    <table class="scores-table">
+        <thead>
+            <tr>
+                <th>Score</th>
+                <th>Agriculteur</th>
+                <th>Événement</th>
+                <th>Date</th>
+                <th>Alerte reçue</th>
+                <th>Anticipation</th>
+                <th>Impact</th>
+                <th>Calculé le</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for score in scores %}
+            <tr>
+                <td>
+                    <div class="score-cell">
+                        <div class="score-badge {{ score.score_category }}">{{ score.score|int }}</div>
+                        <span class="category-label {{ score.score_category }}">{{ score.score_category }}</span>
+                    </div>
+                </td>
+                <td>{{ score.farmer_id }}</td>
+                <td>
+                    <span class="event-badge">
+                        {% if score.event_type == 'hail' %}🌨️ Grêle
+                        {% elif score.event_type == 'frost' %}❄️ Gel
+                        {% elif score.event_type == 'heat' %}🔥 Canicule
+                        {% elif score.event_type == 'storm' %}🌪️ Tempête
+                        {% elif score.event_type == 'flood' %}🌊 Inondation
+                        {% else %}{{ score.event_type }}
+                        {% endif %}
+                    </span>
+                </td>
+                <td>{{ score.event_date[:10] }}</td>
+                <td>
+                    {% if score.alert_received %}
+                    <span style="color: #4CAF50;">✓ Oui</span>
+                    {% else %}
+                    <span style="color: #f44336;">✗ Non</span>
+                    {% endif %}
+                </td>
+                <td>
+                    {% set hours = score.anticipation_hours %}
+                    <span
+                        class="anticipation-badge {% if hours >= 24 %}good{% elif hours >= 12 %}moderate{% else %}low{% endif %}">
+                        {{ hours|int }}h
+                    </span>
+                </td>
+                <td>{{ (score.impact_severity * 100)|int }}%</td>
+                <td>{{ score.computed_at[:16] }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <div class="empty-state">
+        <h3>📊 Aucun score calculé</h3>
+        <p>Les scores apparaîtront ici après validation des alertes.</p>
+    </div>
+    {% endif %}
+</div>
+
+{% endblock %}

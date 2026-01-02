@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+
+{% block title %}Risque et Tarification - {{ claim.get('id_agriculteur', '') }}{% endblock %}
+
+{% block content %}
+<div class="dashboard-container">
+    <div class="breadcrumb">
+        <a href="{{ url_for('claims.index') }}">Tableau de bord</a> /
+        <a href="{{ url_for('claims.claim_detail', claim_id=claim.get('id_agriculteur', '')) }}">Sinistre</a> /
+        Risque et Tarification
+    </div>
+
+    <div class="page-header">
+        <div class="header-content">
+            <h2>💰 Risque et Tarification</h2>
+            <p class="subtitle">Étape 3 : Exposition financière et incertitude</p>
+        </div>
+    </div>
+
+    <div class="container-narrow" style="max-width: 1000px; margin: 0 auto; padding: 0 4rem;">
+        <div class="pricing-grid"
+            style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1.5rem; margin-bottom: 2rem;">
+            <div class="glass-card" style="margin-bottom: 0;">
+                <h4 style="font-size: 0.9rem; text-transform: uppercase; color: #666; margin-bottom: 1rem;">Probabilité
+                    de perte</h4>
+                <div class="probability-display" style="font-size: 2.5rem; font-weight: 700; color: #333;">
+                    {{ "%.1f"|format(claim.get('probability_sinistre', 0) * 100) }}<span
+                        style="font-size: 1rem; opacity: 0.6;">%</span>
+                </div>
+                <p style="font-size: 0.85rem; color: #666; margin-top: 1rem;">Estimation du modèle pour cet événement.
+                </p>
+            </div>
+
+            <div class="glass-card" style="margin-bottom: 0;">
+                <h4 style="font-size: 0.9rem; text-transform: uppercase; color: #666; margin-bottom: 1rem;">Perte
+                    attendue</h4>
+                <div class="amount-display" style="font-size: 2.5rem; font-weight: 700; color: #333;">
+                    {{ "%.2f"|format(pure_premium) }}<span
+                        style="font-size: 1rem; opacity: 0.6; margin-left: 0.5rem;">TND</span>
+                </div>
+                <p style="font-size: 0.85rem; color: #666; margin-top: 1rem;">Prime pure (Probabilité × Montant).</p>
+            </div>
+
+            <div class="glass-card highlight-card"
+                style="margin-bottom: 0; background: var(--primary-color); color: white;">
+                <h4
+                    style="font-size: 0.9rem; text-transform: uppercase; color: rgba(255,255,255,0.7); margin-bottom: 1rem;">
+                    Prime technique</h4>
+                <div class="amount-display" style="font-size: 2.5rem; font-weight: 700; color: white;">
+                    {{ "%.2f"|format(technical_premium) }}<span
+                        style="font-size: 1rem; opacity: 0.8; margin-left: 0.5rem;">TND</span>
+                </div>
+                <p style="font-size: 0.85rem; color: rgba(255,255,255,0.7); margin-top: 1rem;">Ajustée pour
+                    l'incertitude satellite.</p>
+            </div>
+        </div>
+
+        <div class="glass-card">
+            <h3>Facteurs de risque</h3>
+            <div class="info-grid">
+                <div class="info-item">
+                    <span class="label">Confiance satellite</span>
+                    <span class="value"
+                        style="color: {% if satellite.get('satellite_score', 0) >= 0.7 %}#2E7D32{% elif satellite.get('satellite_score', 0) >= 0.4 %}#EF6C00{% else %}#D32F2F{% endif %}; font-weight: 700;">
+                        {{ "%.0f"|format(satellite.get('satellite_score', 0) * 100) }}%
+                    </span>
+                </div>
+                <div class="info-item">
+                    <span class="label">Confirmé par satellite</span>
+                    <span class="value" style="font-weight: 700;">
+                        {% if satellite.get('satellite_event') == 1 %}Oui{% else %}Non{% endif %}
+                    </span>
+                </div>
+                <div class="info-item">
+                    <span class="label">Volatilité rendement</span>
+                    <span class="value">{{ "%.2f"|format(claim.get('yield_volatility', 0)) }}</span>
+                </div>
+                <div class="info-item">
+                    <span class="label">Score confiance</span>
+                    <span class="value">{{ "%.1f"|format(claim.get('score_confiance_dynamique', 0)) }}</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="glass-card" style="background: rgba(0,0,0,0.02); border: 1px dashed rgba(0,0,0,0.1);">
+            <h4>📉 Impact de l'incertitude</h4>
+            <p style="font-size: 0.95rem; color: #444; line-height: 1.6;">
+                {% if satellite.get('satellite_score', 0) >= 0.8 %}
+                <strong>Confiance élevée :</strong> Les preuves satellites solides réduisent l'incertitude et les coûts
+                opérationnels.
+                {% elif satellite.get('satellite_score', 0) >= 0.4 %}
+                <strong>Confiance modérée :</strong> Quelques preuves satellites, traitement standard requis.
+                {% else %}
+                <strong>Faible confiance :</strong> Les faibles preuves satellites augmentent la marge d'incertitude et
+                les coûts opérationnels.
+                {% endif %}
+            </p>
+        </div>
+
+        <div class="action-footer"
+            style="text-align: center; display: flex; justify-content: space-between; align-items: center; margin-top: 3rem; margin-bottom: 4rem;">
+            <a href="{{ url_for('claims.check_satellite', claim_id=claim.get('id_agriculteur', '')) }}"
+                class="btn btn-secondary">
+                ← Preuve satellite
+            </a>
+            <a href="{{ url_for('claims.rl_recommendation', claim_id=claim.get('id_agriculteur', '')) }}"
+                class="btn btn-primary btn-large">
+                Action Recommandée (RL) →
+            </a>
+        </div>
+    </div>
+</div>
+{% endblock %}

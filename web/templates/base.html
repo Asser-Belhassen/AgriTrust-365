@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SonblaAI - Assurance Agricole de Confiance</title>
+
+    <!-- PWA Meta Tags -->
+    <meta name="theme-color" content="#4CAF50">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="AgriTrust 365">
+    <meta name="description" content="Plateforme d'assurance agricole intelligente - AgriTrust 365">
+
+    <!-- PWA Manifest -->
+    <link rel="manifest" href="{{ url_for('static', filename='manifest.json') }}">
+    <link rel="apple-touch-icon" href="{{ url_for('static', filename='icons/icon-192x192.png') }}">
+
+    <!-- Stylesheets -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <!-- Tailwind CSS (CDN) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        emerald: { 500: '#10b981', 600: '#059669', 900: '#064e3b' },
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    {% block head %}{% endblock %}
+    <style>
+        .glass {
+            background: rgba(255, 255, 255, 0.7);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+        }
+
+        .dropdown-animate {
+            transform-origin: top right;
+            transition: all 0.2s ease-out;
+        }
+
+        .notification-btn:hover .dropdown-menu {
+            display: block;
+            opacity: 1;
+            transform: scale(1);
+        }
+
+        @keyframes slideInRight {
+            from {
+                transform: translateX(100%);
+                opacity: 0;
+            }
+
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+
+        .animate-slide-in {
+            animation: slideInRight 0.5s ease-out forwards;
+        }
+    </style>
+</head>
+
+<body class="bg-gray-50 text-gray-900 font-sans min-h-screen flex flex-col">
+    <!-- Offline Indicator -->
+    <div id="offlineIndicator" style="display: none;"
+        class="fixed top-0 left-0 right-0 bg-yellow-500 text-white text-center py-2 z-50 text-sm font-medium">
+        📡 Mode hors ligne - Les modifications seront synchronisées au retour en ligne
+    </div>
+
+    <!-- Navbar -->
+    <nav class="bg-white shadow-sm border-b border-gray-200 sticky top-0 z-40">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16">
+                <!-- Branding -->
+                <div class="flex items-center">
+                    <a href="/" class="flex-shrink-0 flex items-center">
+                        <i class="fas fa-shield-alt text-emerald-600 text-2xl mr-2"></i>
+                        <span class="font-bold text-xl text-gray-900">AgriTrust<span
+                                class="text-emerald-600">365</span></span>
+                    </a>
+
+                    <!-- Desktop Menu -->
+                    <div class="hidden sm:ml-8 sm:flex sm:space-x-8">
+                        {% if session.get('user') and request.endpoint != 'login' %}
+                        {% set link_base = "inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium
+                        transition-colors duration-200" %}
+                        {% set active = "border-emerald-500 text-gray-900" %}
+                        {% set inactive = "border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700"
+                        %}
+
+                        {% if session.get('role') == 'insurance_employee' %}
+                        <a href="{{ url_for('admin.control_center') }}"
+                            class="{{ link_base }} {{ active if 'admin.control' in request.endpoint else inactive }}">
+                            Cockpit
+                        </a>
+                        <a href="{{ url_for('claims.index') }}"
+                            class="{{ link_base }} {{ active if 'claims.index' in request.endpoint else inactive }}">
+                            Dashboard
+                        </a>
+                        <a href="{{ url_for('admin.analytics') }}"
+                            class="{{ link_base }} {{ active if 'admin.analytics' in request.endpoint else inactive }}">
+                            Analytics
+                        </a>
+                        <a href="{{ url_for('preventive.prevention_dashboard') }}"
+                            class="{{ link_base }} {{ active if 'prevention' in request.endpoint else inactive }}">
+                            Prévention
+                        </a>
+                        <a href="{{ url_for('preventive.simulation_dashboard') }}"
+                            class="{{ link_base }} {{ active if 'simulation' in request.endpoint else inactive }}">
+                            What-If
+                        </a>
+                        <a href="{{ url_for('admin.contracts') }}"
+                            class="{{ link_base }} {{ active if 'contracts' in request.endpoint else inactive }}">
+                            Contrats
+                        </a>
+                        <a href="{{ url_for('claims.claims_map') }}"
+                            class="{{ link_base }} {{ active if 'map' in request.endpoint else inactive }}">
+                            Carte
+                        </a>
+                        {% else %}
+                        <a href="{{ url_for('preventive.prevention_dashboard') }}"
+                            class="{{ link_base }} {{ active }}">Mes
+                            Alertes</a>
+                        {% endif %}
+                        {% endif %}
+                    </div>
+                </div>
+
+                <!-- Right Side -->
+                <div class="flex items-center space-x-6">
+                    {% if session.get('user') %}
+                    <!-- Notification Center -->
+                    <div class="relative group notification-btn">
+                        <button class="relative p-2 text-gray-400 hover:text-emerald-600 transition-colors">
+                            <i class="fas fa-bell text-xl"></i>
+                            <span
+                                class="absolute top-1.5 right-1.5 block h-4 w-4 rounded-full bg-red-500 text-[10px] font-bold text-white flex items-center justify-center ring-2 ring-white">
+                                3
+                            </span>
+                        </button>
+
+                        <!-- Dropdown -->
+                        <div
+                            class="hidden group-hover:block absolute right-0 mt-2 w-80 bg-white rounded-2xl shadow-2xl border border-gray-100 overflow-hidden z-50 dropdown-animate">
+                            <div
+                                class="px-4 py-3 border-b border-gray-50 flex justify-between items-center bg-gray-50/50">
+                                <span
+                                    class="text-xs font-black text-gray-900 uppercase tracking-widest">Notifications</span>
+                                <span class="text-[10px] font-bold text-emerald-600 cursor-pointer">Tout marquer comme
+                                    lu</span>
+                            </div>
+                            <div class="max-h-96 overflow-y-auto">
+                                <!-- Alert 1 -->
+                                <div
+                                    class="px-4 py-4 hover:bg-emerald-50/30 transition-colors border-b border-gray-50 flex gap-3 cursor-pointer">
+                                    <div
+                                        class="w-10 h-10 rounded-full bg-amber-100 flex-shrink-0 flex items-center justify-center text-amber-600">
+                                        <i class="fas fa-wind"></i>
+                                    </div>
+                                    <div class="flex-1">
+                                        <p class="text-xs font-bold text-gray-900 mb-0.5">Alerte Météo</p>
+                                        <p class="text-[11px] text-gray-500 leading-tight">Rafales > 100km/h détectées à
+                                            Bizerte (Nord).</p>
+                                        <span class="text-[9px] text-gray-400 mt-1 block">Il y a 10 min</span>
+                                    </div>
+                                </div>
+                                <!-- Alert 2 -->
+                                <div
+                                    class="px-4 py-4 hover:bg-emerald-50/30 transition-colors border-b border-gray-50 flex gap-3 cursor-pointer">
+                                    <div
+                                        class="w-10 h-10 rounded-full bg-red-100 flex-shrink-0 flex items-center justify-center text-red-600">
+                                        <i class="fas fa-user-shield"></i>
+                                    </div>
+                                    <div class="flex-1">
+                                        <p class="text-xs font-bold text-gray-900 mb-0.5">Alerte Fraude</p>
+                                        <p class="text-[11px] text-gray-500 leading-tight">Dossier #4402 bloqué :
+                                            incohérence satellite majeure.</p>
+                                        <span class="text-[9px] text-gray-400 mt-1 block">Il y a 2h</span>
+                                    </div>
+                                </div>
+                                <!-- Alert 3 -->
+                                <div
+                                    class="px-4 py-4 hover:bg-emerald-50/30 transition-colors flex gap-3 cursor-pointer">
+                                    <div
+                                        class="w-10 h-10 rounded-full bg-emerald-100 flex-shrink-0 flex items-center justify-center text-emerald-600">
+                                        <i class="fas fa-file-pdf"></i>
+                                    </div>
+                                    <div class="flex-1">
+                                        <p class="text-xs font-bold text-gray-900 mb-0.5">Système Rapport</p>
+                                        <p class="text-[11px] text-gray-500 leading-tight">Le rapport mensuel Q4-2025 a
+                                            été généré.</p>
+                                        <span class="text-[9px] text-gray-400 mt-1 block">Il y a 4h</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="hidden md:flex md:items-center">
+                        <div class="flex flex-col items-end mr-4">
+                            <span class="text-[10px] font-black text-gray-400 uppercase tracking-widest">Connecté en
+                                tant que</span>
+                            <span class="text-sm font-bold text-gray-900">{{ session.get('user') }}</span>
+                        </div>
+                        <a href="{{ url_for('auth.logout') }}"
+                            class="p-2 text-gray-400 hover:text-red-500 transition-colors" title="Déconnexion">
+                            <i class="fas fa-power-off text-lg"></i>
+                        </a>
+                    </div>
+                    {% else %}
+                    <a href="{{ url_for('auth.login') }}"
+                        class="px-5 py-2 rounded-lg bg-emerald-600 text-white font-bold text-sm shadow-lg shadow-emerald-500/20 hover:bg-emerald-700 transition-all">Connexion</a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <main class="flex-grow">
+        <!-- Breadcrumbs Container -->
+        <div class="bg-gray-50 border-b border-gray-100">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
+                <nav class="flex text-[10px] font-bold uppercase tracking-widest text-gray-400" aria-label="Breadcrumb">
+                    <ol class="flex items-center space-x-2">
+                        <li>
+                            <a href="/" class="hover:text-emerald-600 transition-colors">Dashboard</a>
+                        </li>
+                        {% if 'admin.analytics' in request.endpoint %}
+                        <li class="flex items-center space-x-2">
+                            <i class="fas fa-chevron-right text-[8px] opacity-40"></i>
+                            <a href="{{ url_for('admin.analytics') }}" class="text-gray-900">Analytics</a>
+                        </li>
+                        <li class="flex items-center space-x-2">
+                            <i class="fas fa-chevron-right text-[8px] opacity-40"></i>
+                            <span class="text-emerald-600">Vue Régionale</span>
+                        </li>
+                        {% elif 'claims.claim_detail' in request.endpoint %}
+                        <li class="flex items-center space-x-2">
+                            <i class="fas fa-chevron-right text-[8px] opacity-40"></i>
+                            <span>Gestion des Sinistres</span>
+                        </li>
+                        <li class="flex items-center space-x-2">
+                            <i class="fas fa-chevron-right text-[8px] opacity-40"></i>
+                            <span class="text-emerald-600">Fiche de Détail</span>
+                        </li>
+                        {% endif %}
+                    </ol>
+                </nav>
+            </div>
+        </div>
+
+        <div
+            class="{% if 'map' not in request.endpoint and 'login' not in request.endpoint %}max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8{% endif %}">
+            {% block content %}{% endblock %}
+        </div>
+    </main>
+
+    <!-- AI Copilot Widget -->
+    {% if session.get('user') and session.get('role') == 'insurance_employee' and request.endpoint in
+    ['admin.control_center', 'claims.index'] %}
+    <div id="aiCopilot"
+        class="fixed bottom-6 right-24 z-40 w-72 glass rounded-2xl shadow-2xl p-6 animate-slide-in group hidden">
+        <button onclick="sessionStorage.setItem('ai_dismissed', 'true'); document.getElementById('aiCopilot').remove()"
+            class="absolute top-2 right-2 text-gray-400 hover:text-gray-600 p-1">
+            <i class="fas fa-times text-xs"></i>
+        </button>
+        <div class="flex items-center space-x-3 mb-4">
+            <div
+                class="w-10 h-10 rounded-xl bg-emerald-500 flex items-center justify-center text-white shadow-lg shadow-emerald-500/20">
+                <i class="fas fa-robot"></i>
+            </div>
+            <div>
+                <h4 class="text-xs font-black text-gray-900 uppercase tracking-tighter">AgriTrust AI</h4>
+                <div class="flex items-center space-x-1">
+                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                    <span class="text-[10px] text-emerald-600 font-bold uppercase">En direct</span>
+                </div>
+            </div>
+        </div>
+        <p class="text-xs font-medium text-gray-700 leading-relaxed italic">
+            "J'ai détecté une corrélation atypique : <span class="text-emerald-600 font-bold">80% des sinistres</span>
+            récents proviennent de la culture <span class="text-gray-900 font-bold">'Blé Dur'</span> dans la <span
+                class="text-gray-900 font-bold">zone Nord</span>."
+        </p>
+        <div class="mt-4 pt-4 border-t border-gray-100">
+            <button id="aiCopilotBtn"
+                onclick="this.innerHTML='Chargement...'; sessionStorage.setItem('ai_dismissed', 'true'); const target = '{{ url_for('admin.analytics') }}?crop=Blé+Dur&region=Nord'; setTimeout(() => window.location.href=target, 500)"
+                class="w-full py-2 bg-gray-900 text-white text-[10px] font-black uppercase tracking-widest rounded-lg hover:bg-gray-800 transition-all">
+                Analyser le segment
+            </button>
+        </div>
+    </div>
+    {% endif %}
+
+    {% include 'chat_widget.html' %}
+
+    <!-- PWA Service Worker Registration -->
+    <script>
+        // AI Copilot Session Persistence
+        document.addEventListener('DOMContentLoaded', () => {
+            const copilot = document.getElementById('aiCopilot');
+            if (copilot && !sessionStorage.getItem('ai_dismissed')) {
+                copilot.classList.remove('hidden');
+            }
+        });
+
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('/static/sw.js')
+                    .then(registration => {
+                        console.log('ServiceWorker registration successful with scope: ', registration.scope);
+                    })
+                    .catch(err => {
+                        console.log('ServiceWorker registration failed: ', err);
+                    });
+            });
+        }
+
+        // Offline detection
+        window.addEventListener('online', () => {
+            document.getElementById('offlineIndicator').style.display = 'none';
+        });
+        window.addEventListener('offline', () => {
+            document.getElementById('offlineIndicator').style.display = 'block';
+        });
+    </script>
+</body>
+
+</html>

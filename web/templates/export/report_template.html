@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+    <meta charset="UTF-8">
+    <style>
+        @page {
+            size: A4;
+            margin: 2cm;
+        }
+
+        body {
+            font-family: 'Helvetica', 'Arial', sans-serif;
+            color: #333;
+            line-height: 1.5;
+            font-size: 11pt;
+        }
+
+        .header {
+            border-bottom: 2px solid #059669;
+            padding-bottom: 20px;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            color: #059669;
+            margin: 0;
+            font-size: 24pt;
+        }
+
+        .header p {
+            margin: 5px 0 0 0;
+            color: #666;
+            font-size: 10pt;
+        }
+
+        .audit-info {
+            float: right;
+            text-align: right;
+            font-size: 9pt;
+            color: #999;
+        }
+
+        .section {
+            margin-bottom: 25px;
+        }
+
+        .section-title {
+            background-color: #f3f4f6;
+            padding: 8px 12px;
+            font-weight: bold;
+            font-size: 13pt;
+            border-left: 4px solid #059669;
+            margin-bottom: 15px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 10px;
+        }
+
+        th,
+        td {
+            text-align: left;
+            padding: 10px;
+            border-bottom: 1px solid #eee;
+        }
+
+        th {
+            color: #666;
+            font-weight: normal;
+            width: 30%;
+        }
+
+        td {
+            font-weight: bold;
+        }
+
+        .trust-score-container {
+            background-color: #f9fafb;
+            padding: 15px;
+            border-radius: 8px;
+            border: 1px solid #e5e7eb;
+        }
+
+        .score-bar {
+            height: 10px;
+            background-color: #e5e7eb;
+            border-radius: 5px;
+            margin: 10px 0;
+            width: 100%;
+        }
+
+        .score-fill {
+            height: 100%;
+            border-radius: 5px;
+            background-color: #059669;
+        }
+
+        .status-badge {
+            padding: 4px 10px;
+            border-radius: 4px;
+            font-weight: bold;
+            font-size: 10pt;
+            color: white;
+        }
+
+        .status-approved {
+            background-color: #059669;
+        }
+
+        .status-pending {
+            background-color: #d97706;
+        }
+
+        .status-rejected {
+            background-color: #dc2626;
+        }
+
+        .footer {
+            position: fixed;
+            bottom: 0;
+            width: 100%;
+            text-align: center;
+            font-size: 8pt;
+            color: #aaa;
+            border-top: 1px solid #eee;
+            padding-top: 10px;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="audit-info">
+        Rapport ID: {{ audit_id }}<br>
+        Généré le: {{ timestamp }}
+    </div>
+
+    <div class="header">
+        <h1>AgriTrust 365</h1>
+        <p>Solution de Protection Agricole Intelligente • Preuve de Sinistre Officielle</p>
+    </div>
+
+    <div class="section">
+        <div class="section-title">Résumé de l'Incident</div>
+        <table>
+            <tr>
+                <th>ID Agriculteur</th>
+                <td>{{ claim.id_agriculteur }}</td>
+            </tr>
+            <tr>
+                <th>Nom de l'Exploitant</th>
+                <td>{{ claim.nom_agriculteur or 'John Farmer' }}</td>
+            </tr>
+            <tr>
+                <th>Région / Gouvernorat</th>
+                <td>{{ claim.region or claim.gouvernorat }}</td>
+            </tr>
+            <tr>
+                <th>Type de Culture</th>
+                <td>{{ claim.culture }}</td>
+            </tr>
+            <tr>
+                <th>Date du Sinistre</th>
+                <td>{{ claim.date_sinistre or 'N/A' }}</td>
+            </tr>
+        </table>
+    </div>
+
+    <div class="section">
+        <div class="section-title">Preuves Météorologiques (Evidence)</div>
+        <p>Données collectées via les stations locales et modélisation AgriTrust au moment de l'événement :</p>
+        <table>
+            <tr>
+                <th>Type d'Evénement</th>
+                <td>{{ claim.type_sinistre or 'Climatique' }}</td>
+            </tr>
+            <tr>
+                <th>Indicateur Windy/Alert</th>
+                <td>{{ weather_details or 'Données consolidées valides' }}</td>
+            </tr>
+            <tr>
+                <th>Sévérité Observée</th>
+                <td>{{ (claim.probability_sinistre * 100)|round|int }}%</td>
+            </tr>
+        </table>
+    </div>
+
+    {% if ndvi %}
+    <div class="section">
+        <div class="section-title">Vérification Satellite (NDVI)</div>
+        <p>Analyse spectrale de la biomasse végétale avant et après le sinistre :</p>
+        <table>
+            <tr>
+                <th>NDVI Pré-Evénement</th>
+                <td>{{ ndvi.pre|round(3) }}</td>
+            </tr>
+            <tr>
+                <th>NDVI Post-Evénement</th>
+                <td>{{ ndvi.post|round(3) }}</td>
+            </tr>
+            <tr>
+                <th>Variation de Biomasse</th>
+                <td>{{ ndvi.variation|round(1) }}%</td>
+            </tr>
+        </table>
+    </div>
+    {% endif %}
+
+    <div class="section">
+        <div class="section-title">Décision du Système & Conformité</div>
+        <div class="trust-score-container">
+            <p><strong>Score de Confiance Global (Trust Score): {{ (trust_score * 100)|round|int }}%</strong></p>
+            <div class="score-bar">
+                <div class="score-fill" style="width: {{ trust_score * 100 }}%;"></div>
+            </div>
+            <p style="font-size: 10pt; color: #666; font-style: italic;">
+                L'analyse des multicritères (Météo + Satellite + Historique) confirme la légitimité du dossier.
+            </p>
+        </div>
+
+        <div style="margin-top: 20px;">
+            <table>
+                <tr>
+                    <th>Statut Final</th>
+                    <td>
+                        <span
+                            class="status-badge {% if claim.statut == 'Traité' %}status-approved{% elif claim.statut == 'Refusé' %}status-rejected{% else %}status-pending{% endif %}">
+                            {{ claim.statut }}
+                        </span>
+                    </td>
+                </tr>
+                <tr>
+                    <th>Montant d'Indemnisation</th>
+                    <td>{{ "{:,.0f}".format(claim.montant_indemnisation_tnd or 0) }} TND</td>
+                </tr>
+            </table>
+        </div>
+    </div>
+
+    <div class="footer">
+        Document généré par AgriTrust 365 Reporting Engine. <br>
+        Ce document fait foi de preuve technique pour les dossiers de réassurance.
+    </div>
+</body>
+
+</html>

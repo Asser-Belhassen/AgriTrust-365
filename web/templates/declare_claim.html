@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+
+{% block title %}Déposer un Sinistre - Sonbla{% endblock %}
+
+{% block content %}
+<div class="dashboard-container">
+    <div class="breadcrumb">
+        <a href="{{ url_for('claims.index') }}">Tableau de bord</a> / Déposer un sinistre
+    </div>
+
+    <div class="page-header" style="text-align: center; padding-top: 2rem; margin-bottom: 2rem;">
+        <div class="header-content">
+            <h2>📢 Déclarer un nouveau sinistre</h2>
+            <p class="subtitle">Remplissez le formulaire ci-dessous pour soumettre votre demande d'indemnisation.</p>
+        </div>
+    </div>
+
+    <div class="container-narrow" style="max-width: 800px; margin: 0 auto; padding: 0 2rem 5rem 2rem;">
+        <div class="glass-card" style="padding: 3rem;">
+            <form action="{{ url_for('claims.declare_claim') }}" method="POST">
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; margin-bottom: 2rem;">
+                    <div class="form-group">
+                        <label style="display: block; margin-bottom: 0.5rem; font-weight: 600; color: #444;">Type de
+                            culture</label>
+                        <select name="culture" class="fine-input-glass"
+                            style="background: rgba(0,0,0,0.05); color: #333; border-color: rgba(0,0,0,0.1);" required>
+                            <option value="">Sélectionnez une culture</option>
+                            <option value="Céréales">Céréales</option>
+                            <option value="Fruits">Fruits</option>
+                            <option value="Légumes">Légumes</option>
+                            <option value="Oléagineux">Oléagineux</option>
+                            <option value="Fourrages">Fourrages</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label
+                            style="display: block; margin-bottom: 0.5rem; font-weight: 600; color: #444;">Gouvernorat</label>
+                        <select name="gouvernorat" class="fine-input-glass"
+                            style="background: rgba(0,0,0,0.05); color: #333; border-color: rgba(0,0,0,0.1);" required>
+                            <option value="">Sélectionnez un gouvernorat</option>
+                            <option value="Béja">Béja</option>
+                            <option value="Jendouba">Jendouba</option>
+                            <option value="Le Kef">Le Kef</option>
+                            <option value="Siliana">Siliana</option>
+                            <option value="Bizerte">Bizerte</option>
+                            <option value="Zaghouan">Zaghouan</option>
+                            <option value="Nabeul">Nabeul</option>
+                            <option value="Sousse">Sousse</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; margin-bottom: 2rem;">
+                    <div class="form-group">
+                        <label style="display: block; margin-bottom: 0.5rem; font-weight: 600; color: #444;">Surface
+                            exploitée (ha)</label>
+                        <input type="number" step="0.01" name="surface" class="fine-input-glass"
+                            style="background: rgba(0,0,0,0.05); color: #333; border-color: rgba(0,0,0,0.1);"
+                            placeholder="Ex: 5.5" required>
+                    </div>
+                    <div class="form-group">
+                        <label style="display: block; margin-bottom: 0.5rem; font-weight: 600; color: #444;">Date du
+                            sinistre</label>
+                        <input type="date" name="date_sinistre" class="fine-input-glass"
+                            style="background: rgba(0,0,0,0.05); color: #333; border-color: rgba(0,0,0,0.1);" required>
+                    </div>
+                </div>
+
+                <div class="form-group" style="margin-bottom: 2.5rem;">
+                    <label style="display: block; margin-bottom: 0.5rem; font-weight: 600; color: #444;">Description de
+                        l'événement</label>
+                    <textarea name="description" class="fine-input-glass"
+                        style="background: rgba(0,0,0,0.05); color: #333; border-color: rgba(0,0,0,0.1); height: 120px; resize: none;"
+                        placeholder="Décrivez brièvement les dommages causés..."></textarea>
+                </div>
+
+                <div style="text-align: center;">
+                    <button type="submit" class="btn btn-primary"
+                        style="padding: 1rem 4rem; font-size: 1.1rem; width: 100%;">
+                        🚀 Soumettre ma déclaration
+                    </button>
+                    <p style="margin-top: 1.5rem; font-size: 0.85rem; color: #888;">
+                        * Une preuve satellite sera automatiquement générée après soumission.
+                    </p>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

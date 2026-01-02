@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="login-container">
+    <div class="login-card" style="max-width: 600px; text-align: center;">
+        <div style="font-size: 3rem; margin-bottom: 1rem;">✅</div>
+        <h2 style="color: var(--success-color);">Devis Optimisé par IA</h2>
+
+        <div
+            style="background: rgba(255,255,255,0.05); padding: 20px; border-radius: 12px; margin: 20px 0; text-align: left;">
+            <p><strong>Segment identifié :</strong> <span style="color: var(--primary-color);">{{ prediction.segment
+                    }}</span></p>
+            <p><strong>Confiance de l'IA :</strong> {{ prediction['confidence_%'] }}%</p>
+            <hr style="opacity: 0.1;">
+            <h3 style="margin-top: 15px;">Prime Annuelle Recommandée :</h3>
+            <div style="font-size: 2.5rem; font-weight: bold; color: var(--primary-color);">
+                {{ prediction.premium_tnd }} TND
+            </div>
+        </div>
+
+        <p style="font-size: 0.9rem; opacity: 0.7;">
+            Basé sur l'analyse de 12 variables climatiques et géographiques.
+        </p>
+
+        <a href="{{ url_for('claims.index') }}" class="btn-secondary" style="display: inline-block; margin-top: 20px;">
+            Retour au Dashboard
+        </a>
+    </div>
+</div>
+{% endblock %}

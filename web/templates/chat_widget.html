@@ -1,0 +1,246 @@
+<!-- Floating Chat Widget -->
+<div id="sonbla-ai-widget" class="fixed bottom-6 right-6 z-[50] font-sans transition-all duration-300">
+    <!-- Chat Window -->
+    <div id="chat-window"
+        class="hidden flex-col w-[380px] h-[580px] bg-white rounded-2xl shadow-2xl border border-slate-100 overflow-hidden mb-4">
+        <!-- Header -->
+        <div class="flex items-center justify-between p-4 bg-white border-b border-slate-50">
+            <div class="flex items-center gap-3">
+                <div
+                    class="w-10 h-10 bg-emerald-50 rounded-full flex items-center justify-center border border-emerald-100">
+                    <span class="text-xl">🛡️</span>
+                </div>
+                <div>
+                    <h3 class="text-sm font-bold text-emerald-700 leading-tight">AgriTrust Assistant</h3>
+                    <div class="flex items-center gap-1.5">
+                        <span
+                            class="w-2 h-2 bg-emerald-500 rounded-full animate-pulse shadow-[0_0_8px_rgba(16,185,129,0.5)]"></span>
+                        <span class="text-[10px] text-slate-400 uppercase tracking-wider font-bold">Système Multi-Agents
+                            En ligne</span>
+                    </div>
+                </div>
+            </div>
+            <button onclick="toggleChat()"
+                class="w-8 h-8 flex items-center justify-center rounded-full text-slate-400 hover:bg-slate-50 hover:text-slate-600 transition-all">
+                <i class="fas fa-times text-sm"></i>
+            </button>
+        </div>
+
+        <!-- Messages Area -->
+        <div id="chat-messages" class="flex-1 p-4 overflow-y-auto bg-slate-50/30 flex flex-col gap-4">
+            <div
+                class="message system bg-slate-100 text-slate-800 p-3.5 rounded-2xl rounded-bl-sm text-sm max-w-[85%] shadow-sm border border-slate-200/50">
+                Bonjour ! Je suis votre assistant <strong>AgriTrust AI</strong>. Je peux analyser vos contrats, prédire
+                vos risques climatiques ou vous aider avec vos sinistres.
+                <br><br>
+                Comment puis-je vous aider aujourd'hui ?
+            </div>
+        </div>
+
+        <!-- Input Area -->
+        <div class="p-4 bg-white border-t border-slate-100">
+            <div
+                class="flex items-center gap-2 bg-slate-50 rounded-full px-4 py-2 border border-slate-200 focus-within:border-emerald-500 focus-within:ring-2 focus-within:ring-emerald-50 focus-within:bg-white transition-all duration-200">
+                <input type="file" id="file-upload" class="hidden" accept=".pdf" onchange="handleFileUpload(event)">
+                <button onclick="document.getElementById('file-upload').click()"
+                    class="text-slate-400 hover:text-emerald-600 transition-colors p-1"
+                    title="Télécharger un contrat (PDF)">
+                    <i class="fas fa-paperclip text-lg"></i>
+                </button>
+                <input type="text" id="user-input" placeholder="Posez une question..." onkeypress="handleChatKey(event)"
+                    class="flex-1 bg-transparent border-none focus:ring-0 text-sm placeholder:text-slate-400 text-slate-700 font-medium py-1">
+                <button onclick="startListening()" id="mic-btn"
+                    class="text-slate-400 hover:text-red-500 transition-colors p-1" title="Dicter">
+                    <i class="fas fa-microphone text-lg"></i>
+                </button>
+                <button onclick="sendMessage()"
+                    class="w-9 h-9 bg-gradient-to-br from-emerald-500 to-teal-600 text-white rounded-full flex items-center justify-center shadow-lg shadow-emerald-200 hover:shadow-emerald-300 hover:scale-105 active:scale-95 transition-all">
+                    <i class="fas fa-paper-plane text-sm"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Launcher Button -->
+    <button id="chat-toggle-btn" onclick="toggleChat()"
+        class="group flex items-center justify-center w-14 h-14 bg-gradient-to-br from-emerald-600 to-teal-700 text-white rounded-full shadow-xl hover:shadow-emerald-200 hover:scale-110 active:scale-95 transition-all duration-300">
+        <i class="fas fa-comment-dots text-2xl group-hover:rotate-12 transition-transform"></i>
+    </button>
+</div>
+
+<style>
+    .message {
+        animation: chatBubbleIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+
+    @keyframes chatBubbleIn {
+        from {
+            opacity: 0;
+            transform: translateY(12px) scale(0.95);
+        }
+
+        to {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+        }
+    }
+
+    /* Scrollbar Styling */
+    #chat-messages::-webkit-scrollbar {
+        width: 4px;
+    }
+
+    #chat-messages::-webkit-scrollbar-track {
+        background: transparent;
+    }
+
+    #chat-messages::-webkit-scrollbar-thumb {
+        background: #e2e8f0;
+        border-radius: 10px;
+    }
+
+    #chat-messages::-webkit-scrollbar-thumb:hover {
+        background: #cbd5e1;
+    }
+</style>
+
+<script>
+    let chatVisible = false;
+    let recognition;
+
+    // Initialize Speech Recognition
+    if ('webkitSpeechRecognition' in window) {
+        recognition = new webkitSpeechRecognition();
+        recognition.continuous = false;
+        recognition.lang = 'fr-FR';
+        recognition.interimResults = false;
+
+        recognition.onstart = function () {
+            document.getElementById('mic-btn').classList.add('text-red-500', 'animate-pulse');
+            document.getElementById('user-input').placeholder = "Écoute en cours...";
+        };
+
+        recognition.onend = function () {
+            document.getElementById('mic-btn').classList.remove('text-red-500', 'animate-pulse');
+            document.getElementById('user-input').placeholder = "Posez une question...";
+        };
+
+        recognition.onresult = function (event) {
+            const text = event.results[0][0].transcript;
+            document.getElementById('user-input').value = text;
+            sendMessage();
+        };
+
+        recognition.onerror = function (event) {
+            console.error("Speech error", event);
+            document.getElementById('mic-btn').classList.remove('text-red-500', 'animate-pulse');
+        };
+    }
+
+    function toggleChat() {
+        chatVisible = !chatVisible;
+        const window = document.getElementById('chat-window');
+        const launcherIcon = document.querySelector('#chat-toggle-btn i');
+
+        if (chatVisible) {
+            window.classList.remove('hidden');
+            window.classList.add('flex');
+            launcherIcon.className = 'fas fa-chevron-down text-2xl group-hover:translate-y-0.5 transition-transform';
+            setTimeout(() => document.getElementById('user-input').focus(), 300);
+        } else {
+            window.classList.add('hidden');
+            window.classList.remove('flex');
+            launcherIcon.className = 'fas fa-comment-dots text-2xl group-hover:rotate-12 transition-transform';
+        }
+    }
+
+    function startListening() {
+        if (!recognition) {
+            alert("Votre navigateur ne supporte pas la reconnaissance vocale. Essayez Chrome ou Edge.");
+            return;
+        }
+        recognition.start();
+    }
+
+    function handleChatKey(e) {
+        if (e.key === 'Enter') sendMessage();
+    }
+
+    async function sendMessage() {
+        const input = document.getElementById('user-input');
+        const text = input.value.trim();
+        if (!text) return;
+
+        appendMessage('user', text);
+        input.value = '';
+
+        const loadingId = 'load-' + Date.now();
+        appendMessage('system', '<div class="flex gap-1"><span class="w-1.5 h-1.5 bg-slate-400 rounded-full animate-bounce"></span><span class="w-1.5 h-1.5 bg-slate-400 rounded-full animate-bounce [animation-delay:0.2s]"></span><span class="w-1.5 h-1.5 bg-slate-400 rounded-full animate-bounce [animation-delay:0.4s]"></span></div>', loadingId);
+
+        try {
+            const response = await fetch('/api/chat', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ question: text })
+            });
+            const data = await response.json();
+            const finalAnswer = data.answer;
+
+            document.getElementById(loadingId).remove();
+            appendMessage('system', finalAnswer);
+        } catch (err) {
+            console.error("Chat Error:", err);
+            document.getElementById(loadingId).innerHTML = "⚠️ Une erreur technique est survenue.";
+        }
+    }
+
+    async function handleFileUpload(event) {
+        const file = event.target.files[0];
+        if (!file) return;
+
+        appendMessage('user', `📎 Document: ${file.name}`);
+        const loadingId = 'load-' + Date.now();
+        appendMessage('system', 'Analyse du contrat en cours...', loadingId);
+
+        const formData = new FormData();
+        formData.append('file', file);
+
+        try {
+            const response = await fetch('/api/ai/upload', {
+                method: 'POST',
+                body: formData
+            });
+            const data = await response.json();
+
+            document.getElementById(loadingId).remove();
+            if (data.success) {
+                appendMessage('system', `✅ ${data.message}`);
+            } else {
+                appendMessage('system', `❌ Erreur: ${data.error}`);
+            }
+        } catch (err) {
+            document.getElementById(loadingId).remove();
+            appendMessage('system', "❌ Erreur lors du téléchargement.");
+        }
+    }
+
+    function appendMessage(role, text, id = null) {
+        const container = document.getElementById('chat-messages');
+        const msgDiv = document.createElement('div');
+
+        if (role === 'user') {
+            msgDiv.className = "message bg-gradient-to-r from-emerald-500 to-teal-500 text-white p-3.5 rounded-2xl rounded-br-sm text-sm self-end max-w-[85%] shadow-lg shadow-emerald-100";
+        } else {
+            msgDiv.className = "message system bg-slate-100 text-slate-800 p-3.5 rounded-2xl rounded-bl-sm text-sm self-flex-start max-w-[85%] shadow-sm border border-slate-200/50";
+        }
+
+        if (id) msgDiv.id = id;
+
+        // Simple newline and bold formatter
+        let formattedText = text.replace(/\n/g, '<br>');
+        msgDiv.innerHTML = formattedText;
+
+        container.appendChild(msgDiv);
+        container.scrollTo({ top: container.scrollHeight, behavior: 'smooth' });
+    }
+</script>

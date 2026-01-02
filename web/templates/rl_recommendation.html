@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+
+{% block title %}Recommandation RL - {{ claim.get('id_agriculteur', '') }}{% endblock %}
+
+{% block content %}
+<div class="dashboard-container">
+    <div class="breadcrumb">
+        <a href="{{ url_for('claims.index') }}">Tableau de bord</a> /
+        <a href="{{ url_for('claims.claim_detail', claim_id=claim.get('id_agriculteur', '')) }}">Sinistre</a> /
+        Recommandation RL
+    </div>
+
+    <div class="page-header">
+        <div class="header-content">
+            <h2>🤖 Action recommandée (RL)</h2>
+            <p class="subtitle">Étape 4 : Analyse de rentabilité par Reinforcement Learning</p>
+        </div>
+    </div>
+
+    <div class="container-narrow" style="max-width: 1000px; margin: 0 auto; padding: 0 4rem;">
+        <div class="glass-card highlight-card"
+            style="background: var(--primary-color); color: white; border: none; text-align: center;">
+            <h3 style="color: white; justify-content: center;">Action la plus rentable</h3>
+            <div class="recommended-badge"
+                style="display: inline-block; padding: 0.75rem 2.5rem; background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.3); border-radius: 100px; font-size: 1.5rem; font-weight: 700; margin: 1rem 0;">
+                {{ rl.get('recommended_action_label', 'Inconnu') }}
+            </div>
+            {% if rl.reasoning %}
+            <p style="color: white; font-style: italic; margin-top: 0.5rem; opacity: 0.9;">
+                "{{ rl.reasoning }}"
+            </p>
+            {% endif %}
+            <p
+                style="color: rgba(255,255,255,0.8); font-size: 0.95rem; max-width: 600px; margin: 0 auto; margin-top: 1rem;">
+                Basé sur les preuves satellites, l'exposition financière et les coûts opérationnels, cette action
+                minimise le coût total attendu.
+            </p>
+        </div>
+
+        <div class="glass-card">
+            <h3>Comparaison des coûts attendus</h3>
+            <div style="overflow-x: auto;">
+                <table style="width: 100%; border-collapse: collapse; text-align: left;">
+                    <thead>
+                        <tr style="border-bottom: 2px solid rgba(0,0,0,0.05);">
+                            <th
+                                style="padding: 1rem 0.5rem; font-size: 0.85rem; color: #666; text-transform: uppercase;">
+                                Action</th>
+                            <th
+                                style="padding: 1rem 0.5rem; font-size: 0.85rem; color: #666; text-transform: uppercase;">
+                                Opérationnel</th>
+                            <th
+                                style="padding: 1rem 0.5rem; font-size: 0.85rem; color: #666; text-transform: uppercase;">
+                                Risque Fraude</th>
+                            <th
+                                style="padding: 1rem 0.5rem; font-size: 0.85rem; color: #666; text-transform: uppercase;">
+                                Total</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for action_name, breakdown in rl.get('cost_breakdown', {}).items() %}
+                        <tr
+                            style="border-bottom: 1px solid rgba(0,0,0,0.05); {% if action_name == rl.get('recommended_action_name') %}background: rgba(26, 77, 46, 0.03);{% endif %}">
+                            <td style="padding: 1.2rem 0.5rem;">
+                                <strong style="color: #333;">{{ action_name.replace('_', ' ').title() }}</strong>
+                                {% if action_name == rl.get('recommended_action_name') %}
+                                <span
+                                    style="display: block; font-size: 0.7rem; color: var(--primary-color); font-weight: 700; margin-top: 0.2rem;">RECOMMANDÉ</span>
+                                {% endif %}
+                            </td>
+                            <td style="padding: 1.2rem 0.5rem; color: #666;">{{
+                                "%.2f"|format(breakdown.get('operation_cost', 0)) }} TND</td>
+                            <td style="padding: 1.2rem 0.5rem; color: #666;">{{
+                                "%.2f"|format(breakdown.get('fraud_risk_cost', 0)) }} TND</td>
+                            <td
+                                style="padding: 1.2rem 0.5rem; font-weight: 700; color: {% if action_name == rl.get('recommended_action_name') %}var(--primary-color){% else %}#333{% endif %};">
+                                {{ "%.2f"|format(breakdown.get('total_cost', 0)) }} TND
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="glass-card">
+            <h3>Types d'actions</h3>
+            <div class="info-grid">
+                <div class="info-item" style="gap: 0.2rem;">
+                    <span class="label" style="color: #333;">Paiement auto</span>
+                    <p style="font-size: 0.85rem; color: #666;">Coût minimal, risque fraude maximum.</p>
+                </div>
+                <div class="info-item" style="gap: 0.2rem;">
+                    <span class="label" style="color: #333;">Docs suppl.</span>
+                    <p style="font-size: 0.85rem; color: #666;">Vérification administrative modérée.</p>
+                </div>
+                <div class="info-item" style="gap: 0.2rem;">
+                    <span class="label" style="color: #333;">Check à distance</span>
+                    <p style="font-size: 0.85rem; color: #666;">Analyse satellite approfondie.</p>
+                </div>
+                <div class="info-item" style="gap: 0.2rem;">
+                    <span class="label" style="color: #333;">Expert terrain</span>
+                    <p style="font-size: 0.85rem; color: #666;">Preuve définitive, coût élevé.</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="action-footer"
+            style="text-align: center; display: flex; justify-content: space-between; align-items: center; margin-top: 3rem; margin-bottom: 4rem;">
+            <a href="{{ url_for('claims.risk_pricing', claim_id=claim.get('id_agriculteur', '')) }}"
+                class="btn btn-secondary">
+                ← Risque & Tarification
+            </a>
+            <a href="{{ url_for('claims.analyst_decision', claim_id=claim.get('id_agriculteur', '')) }}"
+                class="btn btn-primary btn-large">
+                Prendre une décision →
+            </a>
+        </div>
+    </div>
+</div>
+
+</div>
+{% endblock %}

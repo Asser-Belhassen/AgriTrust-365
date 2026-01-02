@@ -1,0 +1,253 @@
+{% extends "base.html" %}
+
+{% block title %}Nos Solutions - Sonbla{% endblock %}
+
+{% block content %}
+<div class="dashboard-container">
+    <div class="page-header" style="text-align: center; padding-top: 4rem; margin-bottom: 4rem;">
+        <div class="header-content">
+            <h1 style="font-size: 3rem; margin-bottom: 1rem;">Choisissez votre offre</h1>
+            <p class="subtitle" style="font-size: 1.2rem;">Des protections adaptées à chaque étape de votre croissance.
+            </p>
+        </div>
+    </div>
+
+    <div style="text-align: center; margin-bottom: 5rem;">
+        <button onclick="openSimulationModal()" class="btn btn-primary"
+            style="padding: 1.2rem 3rem; font-size: 1.1rem; border-radius: 50px; box-shadow: 0 10px 30px rgba(26, 77, 46, 0.3);">
+            🔍 Quel plan pour mon exploitation ?
+        </button>
+        <p style="margin-top: 1rem; color: #666; font-size: 0.9rem;">Laissez notre IA analyser votre profil en 10
+            secondes.</p>
+    </div>
+
+    <div class="solutions-grid"
+        style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; width: 100%; max-width: 1200px; margin: 0 auto;">
+        <!-- Card 1: Petite Exploitation - Risque Modéré -->
+        <div class="plan-card">
+            <div class="plan-header">
+                <h3>Petite Exploitation</h3>
+                <p style="color: var(--accent-color); font-size: 0.9rem; margin-top: 0.5rem;">Risque Modéré</p>
+                <div class="plan-price">{{ "{:,.2f}".format(prices.p0) }}<span class="currency">DT/an</span></div>
+            </div>
+            <ul class="plan-features">
+                <li><i class="check-icon">✓</i> Alertes météo standard</li>
+                <li><i class="check-icon">✓</i> Suivi NDVI mensuel</li>
+                <li><i class="check-icon">✓</i> Indemnisation paramétrique</li>
+                <li><i class="check-icon">✓</i> Support communautaire</li>
+            </ul>
+        </div>
+
+        <!-- Card 2: Petite Exploitation - Risque Élevé -->
+        <div class="plan-card featured">
+            <div class="featured-badge">PLUS DEMANDÉ</div>
+            <div class="plan-header">
+                <h3>Petite Exploitation</h3>
+                <p style="color: white; font-size: 0.9rem; margin-top: 0.5rem; opacity: 0.8;">Risque Élevé</p>
+                <div class="plan-price">{{ "{:,.2f}".format(prices.p1) }}<span class="currency">DT/an</span></div>
+            </div>
+            <ul class="plan-features">
+                <li><i class="check-icon">✓</i> Alertes précoces par SMS</li>
+                <li><i class="check-icon">✓</i> Suivi NDVI hebdomadaire</li>
+                <li><i class="check-icon">✓</i> Couverture sécheresse accrue</li>
+                <li><i class="check-icon">✓</i> Support prioritaire</li>
+            </ul>
+        </div>
+
+        <!-- Card 3: Grande Exploitation - Risque Modéré -->
+        <div class="plan-card">
+            <div class="plan-header">
+                <h3>Grande Exploitation</h3>
+                <p style="color: var(--accent-color); font-size: 0.9rem; margin-top: 0.5rem;">Risque Modéré</p>
+                <div class="plan-price">{{ "{:,.2f}".format(prices.p2) }}<span class="currency">DT/an</span></div>
+            </div>
+            <ul class="plan-features">
+                <li><i class="check-icon">✓</i> Surveillance par drone</li>
+                <li><i class="check-icon">✓</i> Rapports agronomiques IA</li>
+                <li><i class="check-icon">✓</i> Protection multirisque</li>
+                <li><i class="check-icon">✓</i> Gestionnaire de compte</li>
+            </ul>
+        </div>
+
+        <!-- Card 4: Grande Exploitation - Risque Élevé -->
+        <div class="plan-card">
+            <div class="plan-header">
+                <h3>Grande Exploitation</h3>
+                <p style="color: #ff5252; font-size: 0.9rem; margin-top: 0.5rem;">Risque Élevé</p>
+                <div class="plan-price">{{ "{:,.2f}".format(prices.p3) }}<span class="currency">DT/an</span></div>
+            </div>
+            <ul class="plan-features">
+                <li><i class="check-icon">✓</i> Capteurs IoT au champ</li>
+                <li><i class="check-icon">✓</i> Analyse prédictive avancée</li>
+                <li><i class="check-icon">✓</i> Indemnisation en 48h</li>
+                <li><i class="check-icon">✓</i> Expert dédié sur site</li>
+            </ul>
+        </div>
+    </div>
+
+    <!-- Simulation Modal -->
+    <div id="simulationModal" class="modal-overlay"
+        style="display:none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); backdrop-filter: blur(8px); z-index: 9999; justify-content: center; align-items: center;">
+        <div class="glass-card"
+            style="width: 100%; max-width: 600px; padding: 3rem; position: relative; border: 1px solid rgba(255,255,255,0.1);">
+            <button onclick="closeSimulationModal()"
+                style="position: absolute; top: 1.5rem; right: 1.5rem; background: none; border: none; color: #888; font-size: 1.5rem; cursor: pointer;">✕</button>
+
+            <div id="simulationFormContainer">
+                <h2 style="margin-bottom: 0.5rem; text-align: center;">Simulateur de profil</h2>
+                <p style="text-align: center; color: #666; margin-bottom: 2.5rem;">Découvrez l'offre la plus adaptée à
+                    votre réalité terrain.</p>
+
+                <form id="simulationForm" onsubmit="runSimulation(event)">
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-bottom: 1.5rem;">
+                        <div class="form-group">
+                            <label style="display: block; margin-bottom: 0.5rem; font-weight: 600;">Gouvernorat</label>
+                            <select id="simGouv" class="fine-input-glass"
+                                style="background: rgba(0,0,0,0.05); color: #333;" required>
+                                <option value="Béja">Béja</option>
+                                <option value="Jendouba">Jendouba</option>
+                                <option value="Le Kef">Le Kef</option>
+                                <option value="Siliana">Siliana</option>
+                                <option value="Bizerte">Bizerte</option>
+                                <option value="Kairouan">Kairouan</option>
+                                <option value="Sidi Bouzid">Sidi Bouzid</option>
+                                <option value="Kasserine">Kasserine</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label style="display: block; margin-bottom: 0.5rem; font-weight: 600;">Culture</label>
+                            <select id="simCulture" class="fine-input-glass"
+                                style="background: rgba(0,0,0,0.05); color: #333;" required>
+                                <option value="cereals">Céréales</option>
+                                <option value="olives">Olives</option>
+                                <option value="vegetables">Légumes</option>
+                                <option value="dates">Dattes</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-bottom: 2rem;">
+                        <div class="form-group">
+                            <label style="display: block; margin-bottom: 0.5rem; font-weight: 600;">Superficie
+                                (ha)</label>
+                            <input type="number" id="simSurface" class="fine-input-glass"
+                                style="background: rgba(0,0,0,0.05); color: #333;" placeholder="Ex: 12" required>
+                        </div>
+                        <div class="form-group">
+                            <label style="display: block; margin-bottom: 0.5rem; font-weight: 600;">Irrigation</label>
+                            <select id="simIrrig" class="fine-input-glass"
+                                style="background: rgba(0,0,0,0.05); color: #333;" required>
+                                <option value="pluvial">Pluvial (Pluie)</option>
+                                <option value="irrigué">Irrigué</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary"
+                        style="width: 100%; padding: 1rem; font-size: 1.1rem;">
+                        Lancer l'analyse IA
+                    </button>
+                </form>
+            </div>
+
+            <div id="simulationLoading" style="display: none; text-align: center; padding: 4rem 0;">
+                <div class="loader-spinner"
+                    style="width: 50px; height: 50px; border: 4px solid rgba(26, 77, 46, 0.1); border-left-color: #1a4d2e; border-radius: 50%; margin: 0 auto 2rem; animation: spin 1s linear infinite;">
+                </div>
+                <h3>Analyse de votre profil en cours...</h3>
+                <p style="color: #666; margin-top: 0.5rem;">Croisement des données climatiques régionales et du modèle
+                    de risque.</p>
+            </div>
+
+            <div id="simulationResult" style="display: none; text-align: center;">
+                <div style="font-size: 4rem; margin-bottom: 1.5rem;">🎯</div>
+                <h2 style="margin-bottom: 1rem;">Votre Plan Idéal</h2>
+                <div id="resultBox"
+                    style="background: #f1f8e9; padding: 2rem; border-radius: 12px; border: 1px solid #c5e1a5; margin-bottom: 2rem;">
+                    <h3 id="planName" style="color: #2e7d32; margin-bottom: 0.5rem;">---</h3>
+                    <p id="planSegment" style="font-size: 0.9rem; color: #555; margin-bottom: 1rem; font-weight: 600;">
+                        ---</p>
+                    <div style="font-size: 2rem; font-weight: 800; color: #1a4d2e;">
+                        <span id="planPrice">---</span> <span style="font-size: 1rem;">TND/an</span>
+                    </div>
+                </div>
+                <button onclick="closeSimulationModal()" class="btn btn-primary" style="width: 100%; padding: 1rem;">
+                    Voir les détails sur la page
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <style>
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        .fine-input-glass {
+            width: 100%;
+            padding: 0.8rem;
+            border-radius: 8px;
+            border: 1px solid rgba(0, 0, 0, 0.1);
+            outline: none;
+            transition: all 0.3s;
+        }
+
+        .fine-input-glass:focus {
+            border-color: #1a4d2e;
+            box-shadow: 0 0 0 3px rgba(26, 77, 46, 0.1);
+        }
+    </style>
+
+    <script>
+        function openSimulationModal() {
+            document.getElementById('simulationModal').style.display = 'flex';
+            document.getElementById('simulationFormContainer').style.display = 'block';
+            document.getElementById('simulationLoading').style.display = 'none';
+            document.getElementById('simulationResult').style.display = 'none';
+        }
+
+        function closeSimulationModal() {
+            document.getElementById('simulationModal').style.display = 'none';
+        }
+
+        async function runSimulation(e) {
+            e.preventDefault();
+
+            const data = {
+                gouvernorat: document.getElementById('simGouv').value,
+                culture: document.getElementById('simCulture').value,
+                surface_ha: document.getElementById('simSurface').value,
+                type_irrigation: document.getElementById('simIrrig').value
+            };
+
+            document.getElementById('simulationFormContainer').style.display = 'none';
+            document.getElementById('simulationLoading').style.display = 'block';
+
+            try {
+                const response = await fetch('/api/simulate-profile', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+
+                const json = await response.json();
+
+                if (json.success) {
+                    const res = json.result;
+                    document.getElementById('planName').innerText = res.segment.split('–')[0].trim();
+                    document.getElementById('planSegment').innerText = res.segment.split('–')[1].trim();
+                    document.getElementById('planPrice').innerText = new Intl.NumberFormat().format(res.premium_tnd);
+
+                    document.getElementById('simulationLoading').style.display = 'none';
+                    document.getElementById('simulationResult').style.display = 'block';
+                }
+            } catch (err) {
+                alert("Erreur lors de la simulation. Veuillez réessayer.");
+                openSimulationModal();
+            }
+        }
+    </script>
+</div>
+{% endblock %}

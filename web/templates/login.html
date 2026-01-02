@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+
+{% block title %}Sonbla - L'innovation aux racines de votre protection{% endblock %}
+
+{% block content %}
+<section class="hero-section">
+    <div class="hero-content">
+        <div class="hero-text">
+            <h1>L'innovation aux <br>racines de votre <br>protection</h1>
+
+            <div class="cta-section">
+                <!-- Our Solutions Button (Login Trigger) -->
+                <a href="{{ url_for('api.solutions') }}" class="btn-solutions" style="text-decoration: none;">
+                    Nos Solutions
+                    <span class="arrow-circle">→</span>
+                </a>
+            </div>
+        </div>
+
+        <div class="login-column">
+            <div class="login-card">
+                <h2 style="text-align: center; margin-bottom: 2rem;">Bon retour</h2>
+
+                <form method="POST" action="{{ url_for('auth.login') }}">
+                    {% with messages = get_flashed_messages(category_filter=["error"]) %}
+                    {% if messages %}
+                    <div class="alert-error">
+                        {{ messages[0] }}
+                    </div>
+                    {% endif %}
+                    {% endwith %}
+
+                    <input type="text" name="username" placeholder="Nom d'utilisateur" required
+                        class="fine-input-glass">
+                    <input type="password" name="password" placeholder="Mot de passe" required class="fine-input-glass">
+
+                    <button type="submit" class="btn-solutions" style="width: 100%; justify-content: center;">
+                        Se connecter
+                    </button>
+
+                    <p style="margin-top: 2rem; font-size: 0.9rem; text-align: center;">
+                        <a href="#" style="color: var(--accent-color)">Mot de passe oublié ?</a>
+                    </p>
+                </form>
+            </div>
+        </div>
+    </div>
+</section>
+
+<script>
+    // Reset AI Insight state on Login page load to ensure fresh context for every session
+    (function () {
+        sessionStorage.removeItem('ai_dismissed');
+        localStorage.removeItem('ai_dismissed');
+        console.log("AgriTrust AI State Reset for New Session.");
+    })();
+</script>
+{% endblock %}

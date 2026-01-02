@@ -1,0 +1,275 @@
+{% extends "base.html" %}
+
+{% block title %}Preuve satellite - {{ claim.get('id_agriculteur', '') }}{% endblock %}
+
+{% block head %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+<style>
+    #map {
+        width: 100%;
+        height: 100%;
+        z-index: 1;
+        background: #000;
+    }
+
+    .leaflet-control-attribution {
+        opacity: 0.3 !important;
+    }
+
+    .marker-pin {
+        width: 20px;
+        height: 20px;
+        border-radius: 50% 50% 50% 0;
+        position: absolute;
+        transform: rotate(-45deg);
+        left: 50%;
+        top: 50%;
+        margin: -15px 0 0 -10px;
+        animation: pulse 2s infinite;
+        border: 2px solid white;
+    }
+
+    @keyframes pulse {
+        0% {
+            box-shadow: 0 0 0 0 rgba(76, 175, 80, 0.7);
+        }
+
+        70% {
+            box-shadow: 0 0 0 15px rgba(76, 175, 80, 0);
+        }
+
+        100% {
+            box-shadow: 0 0 0 0 rgba(76, 175, 80, 0);
+        }
+    }
+</style>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+{% endblock %}
+
+{% block content %}
+<div class="dashboard-container">
+    <div class="breadcrumb">
+        <a href="{{ url_for('claims.index') }}">Tableau de bord</a> /
+        <a href="{{ url_for('claims.claim_detail', claim_id=claim.get('id_agriculteur', '')) }}">Sinistre</a> /
+        Preuve satellite
+    </div>
+
+    <div class="page-header">
+        <div class="header-content">
+            <h2>🛰️ Vérification satellite</h2>
+            <p class="subtitle">Étape 2 : Confirmation physique de l'événement déclaré</p>
+        </div>
+    </div>
+
+    <div class="container-narrow" style="max-width: 1000px; margin: 0 auto; padding: 0 4rem;">
+        {% if satellite.get('satellite_event') == 1 %}
+        <div class="glass-card" style="border-left: 6px solid #4CAF50;">
+            <h3 style="color: #2E7D32;">✅ Événement confirmé</h3>
+            <p>Les données satellites confirment qu'un événement physique s'est produit à cet endroit.</p>
+        </div>
+        {% else %}
+        <div class="glass-card" style="border-left: 6px solid #FF9800;">
+            <h3 style="color: #EF6C00;">⚠️ Événement non confirmé</h3>
+            <p>Les données satellites ne montrent pas de preuve claire de l'événement déclaré.</p>
+        </div>
+        {% endif %}
+
+        <div class="glass-card" style="padding: 1rem;">
+            <h3>👁️ Preuve Visuelle (NDVI Temporel) - Localisation Réelle</h3>
+            <div class="satellite-visual-container">
+                <div id="map"></div>
+
+                <div class="ndvi-overlay" id="ndviLayer" style="z-index: 10; opacity: 0.7; pointer-events: none;"></div>
+                <div class="scanning-line" style="z-index: 20; pointer-events: none;"></div>
+
+                <!-- Coordinates Overlay -->
+                <div
+                    style="position: absolute; top: 15px; left: 15px; background: rgba(0,0,0,0.6); color: #00ff00; padding: 5px 10px; border-radius: 4px; font-family: monospace; font-size: 0.75rem; z-index: 30; border-left: 3px solid #00ff00;">
+                    LOC: {{ "%.4f"|format(claim.get('latitude', 0.0)|float) }}'N, {{
+                    "%.4f"|format(claim.get('longitude', 0.0)|float) }}'E
+                </div>
+
+                <div class="data-layer-toggle">
+                    <button class="btn-mini">Calque NDVI: ON</button>
+                    <form action="{{ url_for('claims.check_satellite', claim_id=claim.get('id_agriculteur', '')) }}"
+                        method="POST" style="display:inline;">
+                        <input type="hidden" name="force_update" value="true">
+                        <button type="submit" class="btn-mini" style="background: var(--accent-color); color: white;">⚡
+                            Update Sentinel-2</button>
+                    </form>
+                </div>
+
+                <div class="visual-labels">
+                    <div class="v-label">Source: Sentinel-2 & Esri</div>
+                    <div class="v-label success">Zone: {{ claim.get('region', 'N/A') }}</div>
+                    <div class="v-label">Spectre: Multispectral</div>
+                    {% if satellite.get('ndvi_drop_ratio') < -0.25 %} <div class="v-label danger">Stress détecté
+                </div>
+                {% else %}
+                <div class="v-label success">Végétation stable</div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="metrics-grid"
+    style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 1.5rem; margin-bottom: 2rem;">
+    <div class="glass-card" style="margin-bottom: 0;">
+        <h4 style="font-size: 0.9rem; text-transform: uppercase; color: #666; margin-bottom: 1rem;">Confiance
+        </h4>
+        <div class="score-display" style="font-size: 2.5rem; font-weight: 700; color: var(--primary-color);">
+            {{ "%.0f"|format(satellite.get('satellite_score', 0) * 100) }}<span
+                style="font-size: 1rem; opacity: 0.6;">%</span>
+        </div>
+        <div class="progress-bar"
+            style="height: 6px; background: rgba(0,0,0,0.05); border-radius: 10px; margin-top: 1rem; overflow: hidden;">
+            <div class="progress-fill"
+                style="height: 100%; background: var(--primary-color); width: {{ satellite.get('satellite_score', 0) * 100 }}%">
+            </div>
+        </div>
+    </div>
+
+    <div class="glass-card" style="margin-bottom: 0;">
+        <h4 style="font-size: 0.9rem; text-transform: uppercase; color: #666; margin-bottom: 1rem;">Chute NDVI
+        </h4>
+        <div class="value-display" style="font-size: 2.5rem; font-weight: 700; color: #d32f2f;">
+            {% if satellite.get('ndvi_drop_ratio') is not none %}
+            {{ "%.2f"|format(satellite.get('ndvi_drop_ratio', 0)) }}
+            {% else %}
+            <span style="font-size: 1.5rem;">N/A</span>
+            {% endif %}
+        </div>
+        <p style="font-size: 0.8rem; color: #888; margin-top: 0.5rem;">Un seuil < -0.25 indique des dommages
+                critiques.</p>
+    </div>
+
+    <div class="glass-card" style="margin-bottom: 0;">
+        <h4 style="font-size: 0.9rem; text-transform: uppercase; color: #666; margin-bottom: 1rem;">Stress
+            Climatique</h4>
+        <div class="value-display" style="font-size: 2.5rem; font-weight: 700; color: #1976D2;">
+            {% if satellite.get('climate_stress_score') is not none %}
+            {{ "%.2f"|format(satellite.get('climate_stress_score', 0)) }}<span
+                style="font-size: 1rem; opacity: 0.4;">/3.0</span>
+            {% else %}
+            <span style="font-size: 1.5rem;">N/A</span>
+            {% endif %}
+        </div>
+        <p style="font-size: 0.8rem; color: #888; margin-top: 0.5rem;">Précipitations, température et
+            sécheresse.</p>
+    </div>
+</div>
+
+<div class="glass-card">
+    <h3>📊 Explication des preuves</h3>
+    <ul style="list-style: none; padding: 0;">
+        {% if satellite.get('ndvi_drop_ratio') is not none %}
+        <li style="padding: 0.8rem 0; border-bottom: 1px solid rgba(0,0,0,0.05);">
+            <strong>Chute de l'NDVI :</strong> {{ "%.1f"|format(satellite.get('ndvi_drop_ratio', 0) * 100) }}%
+            <span style="float: right; font-weight: 600; color: #666;">
+                {% if satellite.get('ndvi_drop_ratio') < -0.25 %} Dommages détectés {% else %} Normal {% endif %}
+                    </span>
+        </li>
+        {% endif %}
+
+        {% if satellite.get('climate_stress_score') is not none %}
+        <li style="padding: 0.8rem 0; border-bottom: 1px solid rgba(0,0,0,0.05);">
+            <strong>Stress climatique :</strong> {{ "%.2f"|format(satellite.get('climate_stress_score', 0)) }}
+            <span style="float: right; font-weight: 600; color: #666;">Score d'anomalie</span>
+        </li>
+        {% endif %}
+
+        <li style="padding: 0.8rem 0;">
+            <strong>État des données :</strong> {{ satellite.get('satellite_reason', 'Inconnu') }}
+        </li>
+    </ul>
+</div>
+
+<div class="action-footer"
+    style="text-align: center; display: flex; justify-content: space-between; align-items: center; margin-top: 3rem; margin-bottom: 4rem;">
+    <a href="{{ url_for('claims.claim_detail', claim_id=claim.get('id_agriculteur', '')) }}" class="btn btn-secondary">
+        ← Retour au sinistre
+    </a>
+    <a href="{{ url_for('claims.risk_pricing', claim_id=claim.get('id_agriculteur', '')) }}"
+        class="btn btn-primary btn-large">
+        Analyse du Risque →
+    </a>
+</div>
+</div>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const lat = {{ claim.get('latitude', 36.8065) | float
+    }};
+    const lon = {{ claim.get('longitude', 10.1815) | float }};
+
+    // Initialize Map
+    const map = L.map('map', {
+        center: [lat, lon],
+        zoom: 16,
+        zoomControl: true,
+        dragging: true,
+        scrollWheelZoom: true
+    });
+
+    // ESRI Satellite Tiles
+    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+        maxZoom: 19,
+        attribution: '© Esri & Sentinel-Hub'
+    }).addTo(map);
+
+    // Simulated Parcel Boundary (Octagon around center)
+    const offset = 0.0015;
+    const polygonPoints = [
+        [lat + offset, lon],
+        [lat + offset * 0.7, lon + offset * 0.7],
+        [lat, lon + offset],
+        [lat - offset * 0.7, lon + offset * 0.7],
+        [lat - offset, lon],
+        [lat - offset * 0.7, lon - offset * 0.7],
+        [lat, lon - offset],
+        [lat + offset * 0.7, lon - offset * 0.7]
+    ];
+
+    const parcelColor = {% if satellite.get('ndvi_drop_ratio', 0) < -0.25 %} '#ff4444' {% else %} '#44ff44' {% endif %};
+
+    const parcel = L.polygon(polygonPoints, {
+        color: parcelColor,
+        fillColor: parcelColor,
+        fillOpacity: 0.3,
+        weight: 3,
+        dashArray: '5, 10'
+    }).addTo(map);
+
+    // Custom Marker with Pulse
+    const customIcon = L.divIcon({
+        className: 'custom-div-icon',
+        html: `<div style="background-color: ${parcelColor};" class="marker-pin"></div>`,
+        iconSize: [30, 42],
+        iconAnchor: [15, 42]
+    });
+
+    L.marker([lat, lon], { icon: customIcon }).addTo(map)
+        .bindPopup("<b>Emplacement de l'exploitation</b><br>Culture: {{ claim.get('culture', 'N/A') }}")
+        .openPopup();
+
+    // NDVI Toggle Logic
+    let ndviOn = true;
+    const ndviLayer = document.getElementById('ndviLayer');
+    const toggleBtn = document.querySelector('.data-layer-toggle button');
+
+    // Dynamic NDVI Heatmap styling
+    const colorA = parcelColor === '#ff4444' ? 'rgba(255,0,0,0.5)' : 'rgba(0,255,0,0.4)';
+    ndviLayer.style.background = `radial-gradient(circle at 50% 50%, ${colorA}, transparent 70%)`;
+
+    toggleBtn.addEventListener('click', () => {
+        ndviOn = !ndviOn;
+        ndviLayer.style.display = ndviOn ? 'block' : 'none';
+        toggleBtn.textContent = `Calque NDVI: ${ndviOn ? 'ON' : 'OFF'}`;
+    });
+    });
+</script>
+{% endblock %}

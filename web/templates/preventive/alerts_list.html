@@ -1,0 +1,226 @@
+{% extends "base.html" %}
+
+{% block title %}Liste des Alertes - AgriTrust 365{% endblock %}
+
+{% block content %}
+<style>
+    .alerts-page {
+        padding: 2rem;
+        max-width: 1200px;
+        margin: 0 auto;
+    }
+
+    .page-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 2rem;
+    }
+
+    .page-header h1 {
+        color: #1a237e;
+        margin: 0;
+    }
+
+    .back-link {
+        color: #1a237e;
+        text-decoration: none;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .alerts-table {
+        width: 100%;
+        background: white;
+        border-radius: 16px;
+        overflow: hidden;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+    }
+
+    .alerts-table th {
+        background: #1a237e;
+        color: white;
+        padding: 1rem;
+        text-align: left;
+        font-weight: 500;
+    }
+
+    .alerts-table td {
+        padding: 1rem;
+        border-bottom: 1px solid #f0f0f0;
+    }
+
+    .alerts-table tr:hover {
+        background: #f8f9fa;
+    }
+
+    .event-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+        padding: 0.35rem 0.75rem;
+        border-radius: 15px;
+        font-size: 0.85rem;
+        font-weight: 600;
+    }
+
+    .event-badge.hail {
+        background: #e3f2fd;
+        color: #1565c0;
+    }
+
+    .event-badge.frost {
+        background: #e0f7fa;
+        color: #00838f;
+    }
+
+    .event-badge.heat {
+        background: #ffebee;
+        color: #c62828;
+    }
+
+    .event-badge.storm {
+        background: #f3e5f5;
+        color: #7b1fa2;
+    }
+
+    .event-badge.flood {
+        background: #e8eaf6;
+        color: #303f9f;
+    }
+
+    .event-badge.drought {
+        background: #fff8e1;
+        color: #f57f17;
+    }
+
+    .risk-badge {
+        padding: 0.25rem 0.5rem;
+        border-radius: 10px;
+        font-size: 0.75rem;
+        font-weight: 600;
+        text-transform: uppercase;
+    }
+
+    .risk-badge.critical {
+        background: #f44336;
+        color: white;
+    }
+
+    .risk-badge.high {
+        background: #ff9800;
+        color: white;
+    }
+
+    .risk-badge.moderate {
+        background: #ffc107;
+        color: #333;
+    }
+
+    .risk-badge.low {
+        background: #8bc34a;
+        color: white;
+    }
+
+    .status-badge {
+        padding: 0.25rem 0.5rem;
+        border-radius: 10px;
+        font-size: 0.75rem;
+    }
+
+    .status-badge.validated {
+        background: #e8f5e9;
+        color: #2e7d32;
+    }
+
+    .status-badge.pending {
+        background: #fff3e0;
+        color: #ef6c00;
+    }
+
+    .status-badge.impact {
+        background: #ffebee;
+        color: #c62828;
+    }
+
+    .empty-state {
+        text-align: center;
+        padding: 3rem;
+        color: #666;
+    }
+</style>
+
+<div class="alerts-page">
+    <div class="page-header">
+        <h1>📋 Historique des Alertes</h1>
+        <a href="{{ url_for('preventive.prevention_dashboard') }}" class="back-link">
+            ← Retour au dashboard
+        </a>
+    </div>
+
+    {% if alerts %}
+    <table class="alerts-table">
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Type</th>
+                <th>Niveau</th>
+                <th>Agriculteur</th>
+                <th>Région</th>
+                <th>Envoyé</th>
+                <th>Prévu</th>
+                <th>Statut</th>
+                <th>Impact</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for alert in alerts %}
+            <tr>
+                <td><code>{{ alert.alert_id[:12] }}</code></td>
+                <td>
+                    <span class="event-badge {{ alert.event_type }}">
+                        {% if alert.event_type == 'hail' %}🌨️ Grêle
+                        {% elif alert.event_type == 'frost' %}❄️ Gel
+                        {% elif alert.event_type == 'heat' %}🔥 Canicule
+                        {% elif alert.event_type == 'storm' %}🌪️ Tempête
+                        {% elif alert.event_type == 'flood' %}🌊 Inondation
+                        {% elif alert.event_type == 'drought' %}☀️ Sécheresse
+                        {% else %}{{ alert.event_type }}
+                        {% endif %}
+                    </span>
+                </td>
+                <td><span class="risk-badge {{ alert.risk_level }}">{{ alert.risk_level }}</span></td>
+                <td>{{ alert.farmer_id }}</td>
+                <td>{{ alert.region or '-' }}</td>
+                <td>{{ alert.sent_time[:16] }}</td>
+                <td>{{ alert.forecast_time[:16] }}</td>
+                <td>
+                    {% if alert.validated %}
+                    <span class="status-badge validated">✓ Validé</span>
+                    {% else %}
+                    <span class="status-badge pending">En attente</span>
+                    {% endif %}
+                </td>
+                <td>
+                    {% if alert.impact_confirmed %}
+                    <span class="status-badge impact">{{ (alert.impact_severity * 100)|int }}%</span>
+                    {% elif alert.validated %}
+                    <span style="color: #4CAF50;">✓ Non</span>
+                    {% else %}
+                    -
+                    {% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <div class="empty-state">
+        <h3>📭 Aucune alerte enregistrée</h3>
+        <p>Les alertes apparaîtront ici une fois envoyées.</p>
+    </div>
+    {% endif %}
+</div>
+
+{% endblock %}

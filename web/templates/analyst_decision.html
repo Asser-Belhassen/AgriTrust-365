@@ -1,0 +1,186 @@
+{% extends "base.html" %}
+
+{% block title %}Décision de l'analyste - {{ claim.get('id_agriculteur', '') }}{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto space-y-8">
+    <!-- Breadcrumb -->
+    <nav class="flex text-sm" aria-label="Breadcrumb">
+        <ol class="inline-flex items-center space-x-1 md:space-x-3">
+            <li class="inline-flex items-center">
+                <a href="{{ url_for('claims.index') }}" class="text-gray-500 hover:text-emerald-600 font-medium">Tableau
+                    de bord</a>
+            </li>
+            <li>
+                <div class="flex items-center">
+                    <i class="fas fa-chevron-right text-gray-300 mx-2 text-xs"></i>
+                    <a href="{{ url_for('claims.claim_detail', claim_id=claim.get('id_agriculteur', '')) }}"
+                        class="text-gray-500 hover:text-emerald-600 font-medium">Détails Sinistre</a>
+                </div>
+            </li>
+            <li aria-current="page">
+                <div class="flex items-center">
+                    <i class="fas fa-chevron-right text-gray-300 mx-2 text-xs"></i>
+                    <span class="text-gray-900 font-bold">Décision Finale</span>
+                </div>
+            </li>
+        </ol>
+    </nav>
+
+    <!-- Header -->
+    <div
+        class="bg-gray-900 rounded-2xl p-8 text-white shadow-xl relative overflow-hidden flex flex-col md:flex-row md:items-center md:justify-between gap-6">
+        <div class="relative z-10">
+            <h2 class="text-3xl font-black mb-2 flex items-center">
+                <i class="fas fa-check-circle text-emerald-400 mr-3"></i> Décision Finale
+            </h2>
+            <p class="text-emerald-100 opacity-80">Étape 5 : Examinez les preuves consolidées et validez
+                l'indemnisation.</p>
+        </div>
+        <div class="relative z-10">
+            <a href="{{ url_for('export.export_pdf', claim_id=claim.get('id_agriculteur', '')) }}"
+                class="inline-flex items-center px-6 py-3 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-white font-bold transition-all backdrop-blur-md">
+                <i class="fas fa-file-pdf mr-2 text-red-400"></i> Télécharger Rapport PDF
+            </a>
+        </div>
+        <div class="absolute right-[-20px] top-[-20px] opacity-10">
+            <i class="fas fa-file-signature text-[120px]"></i>
+        </div>
+    </div>
+
+    <!-- Evidence Summary Card -->
+    <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+        <div class="px-6 py-4 border-b border-gray-100 bg-gray-50/50">
+            <h3 class="text-xs font-bold text-gray-400 uppercase tracking-widest">Résumé des preuves</h3>
+        </div>
+        <div class="p-6 grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div class="space-y-1">
+                <span class="text-[10px] uppercase text-gray-400 font-bold block">Preuves Satellites</span>
+                {% set confirmed = satellite.get('satellite_event') == 1 %}
+                <span class="text-lg font-bold {{ 'text-emerald-600' if confirmed else 'text-amber-600' }}">
+                    <i class="fas {{ 'fa-check' if confirmed else 'fa-exclamation-triangle' }} mr-1"></i>
+                    {{ 'Confirmé' if confirmed else 'Non confirmé' }}
+                </span>
+            </div>
+            <div class="space-y-1">
+                <span class="text-[10px] uppercase text-gray-400 font-bold block">Recommandation IA (RL)</span>
+                <span class="text-lg font-bold text-indigo-600">
+                    <i class="fas fa-robot mr-1"></i>
+                    {{ rl.get('recommended_action_label', 'Inconnu') }}
+                </span>
+            </div>
+            <div class="space-y-1">
+                <span class="text-[10px] uppercase text-gray-400 font-bold block">Montant Estimé</span>
+                <span class="text-lg font-bold text-gray-900">
+                    {{ "%.2f"|format(claim.get('montant_indemnisation_tnd', 0)) }} TND
+                </span>
+            </div>
+
+            <!-- Trust Score Deep Dive -->
+            <div class="col-span-full pt-4 mt-2 border-t border-gray-100">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-sm font-bold text-gray-700">Score de Confiance Global</span>
+                    {% set score = confidence.total_score * 100 %}
+                    <span
+                        class="text-lg font-black {{ 'text-emerald-600' if score > 70 else 'text-amber-500' if score > 40 else 'text-red-600' }}">
+                        {{ "%.0f"|format(score) }}%
+                    </span>
+                </div>
+                <div class="w-full bg-gray-100 rounded-full h-3 mb-3">
+                    <div class="h-3 rounded-full {{ 'bg-emerald-500' if score > 70 else 'bg-amber-400' if score > 40 else 'bg-red-500' }}"
+                        style="width: {{ score }}%"></div>
+                </div>
+                <p
+                    class="text-xs text-gray-500 italic flex items-center bg-gray-50 p-3 rounded-lg border border-gray-100">
+                    <i class="fas fa-info-circle mr-2 text-indigo-400"></i>
+                    {{ confidence.explanation }}
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Decision Form -->
+    <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden mb-12">
+        <div class="px-6 py-4 border-b border-gray-100 bg-gray-50/50">
+            <h3 class="text-xs font-bold text-gray-400 uppercase tracking-widest">Action corrective</h3>
+        </div>
+        <form method="POST" action="{{ url_for('claims.analyst_decision', claim_id=claim.get('id_agriculteur', '')) }}"
+            class="p-8 space-y-8">
+            <div class="space-y-4">
+                <p class="text-sm font-bold text-gray-700">Sélectionnez l'action finale à entreprendre :</p>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {% for action_key, action_label in [
+                    ('AUTO_PAY', 'Paiement automatique'),
+                    ('ASK_DOCS', 'Demander des documents'),
+                    ('REMOTE_CHECK', 'Vérification à distance'),
+                    ('FIELD_EXPERT', "Visite d'un expert")
+                    ] %}
+                    {% set is_recommended = action_key == rl.get('recommended_action_name') %}
+                    <label
+                        class="relative flex cursor-pointer rounded-xl border p-4 shadow-sm focus:outline-none transition-all {{ 'bg-emerald-50 border-emerald-500 ring-1 ring-emerald-500' if is_recommended else 'border-gray-200 hover:border-emerald-200' }}">
+                        <input type="radio" name="decision" value="{{ action_key }}" class="sr-only" {{ 'checked' if
+                            is_recommended }}>
+                        <div class="flex flex-1 items-center justify-between">
+                            <div class="flex flex-col">
+                                <span class="block text-sm font-bold text-gray-900">{{ action_label }}</span>
+                                {% if is_recommended %}
+                                <span
+                                    class="mt-1 flex items-center text-xs font-bold text-emerald-600 uppercase tracking-tighter">
+                                    <i class="fas fa-star mr-1"></i> Recommandé
+                                </span>
+                                {% endif %}
+                            </div>
+                            <i
+                                class="fas fa-check-circle text-emerald-500 {{ 'block' if is_recommended else 'hidden' }}"></i>
+                        </div>
+                    </label>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <div class="space-y-2">
+                <label for="justification" class="block text-sm font-bold text-gray-700">Justification de la décision
+                    :</label>
+                <textarea id="justification" name="justification" rows="4" required
+                    class="block w-full rounded-xl border-gray-300 shadow-sm focus:border-emerald-500 focus:ring-emerald-500 sm:text-sm p-4 placeholder-gray-400"
+                    placeholder="Pourquoi avez-vous choisi cette action ? (Obligatoire)"></textarea>
+            </div>
+
+            <div class="flex items-center justify-between pt-4 border-t border-gray-100">
+                <a href="{{ url_for('claims.rl_recommendation', claim_id=claim.get('id_agriculteur', '')) }}"
+                    class="inline-flex items-center px-4 py-2 text-sm font-bold text-gray-500 hover:text-gray-700">
+                    <i class="fas fa-arrow-left mr-2"></i> Retour
+                </a>
+                <button type="submit"
+                    class="inline-flex items-center px-8 py-3 rounded-xl border border-transparent bg-emerald-600 text-sm font-bold text-white shadow-sm hover:bg-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2 transition-all">
+                    Soumettre la décision finale <i class="fas fa-paper-plane ml-2"></i>
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    // Simple toggle UI for radio selection visual feedback
+    document.querySelectorAll('input[name="decision"]').forEach(input => {
+        input.addEventListener('change', function () {
+            // Remove active classes from all
+            document.querySelectorAll('label').forEach(label => {
+                label.classList.remove('bg-emerald-50', 'border-emerald-500', 'ring-1', 'ring-emerald-500');
+                label.classList.add('border-gray-200');
+                const icon = label.querySelector('.fa-check-circle');
+                if (icon) icon.classList.add('hidden');
+            });
+
+            // Add to selected
+            if (this.checked) {
+                const label = this.closest('label');
+                label.classList.add('bg-emerald-50', 'border-emerald-500', 'ring-1', 'ring-emerald-500');
+                label.classList.remove('border-gray-200');
+                const icon = label.querySelector('.fa-check-circle');
+                if (icon) icon.classList.remove('hidden');
+            }
+        });
+    });
+</script>
+{% endblock %}

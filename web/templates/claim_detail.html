@@ -1,0 +1,180 @@
+{% extends "base.html" %}
+
+{% block title %}Sinistre - {{ claim.get('culture', 'Agricole') }}{% endblock %}
+
+{% block content %}
+<div class="dashboard-container" style="padding-bottom: 4rem;">
+    <div class="breadcrumb">
+        <a href="{{ url_for('claims.index') }}">Tableau de bord</a> / Détails du sinistre
+    </div>
+
+    <div class="page-header">
+        <div class="header-content">
+            <h2>📄 Détails du sinistre</h2>
+            <p class="subtitle">Étape 1 : Examen des informations sur le sinistre</p>
+        </div>
+    </div>
+
+    <div class="container-narrow" style="max-width: 1000px; margin: 0 auto; padding: 0 4rem;">
+        <div class="glass-card">
+            <h3>Informations sur le sinistre</h3>
+            <div class="info-grid">
+                <div class="info-item">
+                    <span class="label">Référence</span>
+                    <span class="value">DOC-{{ claim.get('id_agriculteur', '')[-6:] if claim.get('id_agriculteur') else
+                        'N/A' }}</span>
+                </div>
+                <div class="info-item">
+                    <span class="label">Année</span>
+                    <span class="value">{{ claim.get('annee', 'N/A') }}</span>
+                </div>
+                <div class="info-item">
+                    <span class="label">Saison</span>
+                    <span class="value">{{ claim.get('saison', 'N/A') }}</span>
+                </div>
+                <div class="info-item">
+                    <span class="label">Date de l'événement</span>
+                    <span class="value">{{ claim.get('date_sinistre', 'Non spécifiée') }}</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="glass-card">
+            <h3>Mes informations</h3>
+            <div class="info-grid">
+                <div class="info-item">
+                    <span class="label">Gouvernorat</span>
+                    <span class="value">{{ claim.get('gouvernorat', 'N/A') }}</span>
+                </div>
+                <div class="info-item">
+                    <span class="label">Délégation</span>
+                    <span class="value">{{ claim.get('delegation', 'N/A') }}</span>
+                </div>
+                <div class="info-item">
+                    <span class="label">Région</span>
+                    <span class="value">{{ claim.get('region', 'N/A') }}</span>
+                </div>
+                <div class="info-item">
+                    <span class="label">Zone bioclimatique</span>
+                    <span class="value">{{ claim.get('zone_bioclimatique', 'N/A') }}</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="glass-card">
+            <h3>Détails agricoles</h3>
+            <div class="info-grid">
+                <div class="info-item">
+                    <span class="label">Type de culture</span>
+                    <span class="value">{{ claim.get('culture', 'N/A') }}</span>
+                </div>
+                <div class="info-item">
+                    <span class="label">Superficie</span>
+                    <span class="value">{{ "%.2f"|format(claim.get('surface_ha', 0)) }} ha</span>
+                </div>
+                <div class="info-item">
+                    <span class="label">Production</span>
+                    <span class="value">{{ "%.2f"|format(claim.get('production_tonnes', 0)) }} tonnes</span>
+                </div>
+                <div class="info-item">
+                    <span class="label">Rendement par ha</span>
+                    <span class="value">{{ "%.2f"|format(claim.get('yield_per_ha', 0)) }} t/ha</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="glass-card highlight-card" style="background: var(--primary-color); color: white;">
+            <h3 style="color: white; margin-bottom: 0.5rem;">Montant du sinistre</h3>
+            <div class="amount-display" style="font-size: 2.5rem; font-weight: 700;">
+                <span class="amount">{{ "%.2f"|format(claim.get('montant_indemnisation_tnd', 0)) }}</span>
+                <span class="currency" style="font-size: 1.2rem; opacity: 0.8;">TND</span>
+            </div>
+        </div>
+
+        {% if session.get('role') == 'insurance_employee' %}
+        <div class="action-footer" style="text-align: center; margin-top: 3rem; margin-bottom: 4rem;">
+            <a href="{{ url_for('claims.check_satellite', claim_id=claim.get('id_agriculteur', '')) }}"
+                class="btn btn-primary btn-large">
+                Vérifier les preuves satellites →
+            </a>
+            <p style="margin-top: 1.5rem; color: #666; font-size: 0.9rem;">
+                <strong>Note :</strong> À ce stade, aucune évaluation de fraude n'a été effectuée.
+            </p>
+        </div>
+        {% else %}
+        <div class="action-footer" style="text-align: center; margin-top: 5rem;">
+            {% if claim.get('statut') == 'Traité' %}
+            <div
+                style="padding: 3rem; background: #f1f8e9; border-radius: 20px; border: 1px solid #c5e1a5; max-width: 800px; margin: 0 auto; box-shadow: 0 10px 30px rgba(0,0,0,0.05);">
+                <h3 style="color: #2e7d32; margin-bottom: 1.5rem;">✅ Décision Finale Rendue</h3>
+                <div
+                    style="background: white; padding: 2rem; border-radius: 12px; text-align: left; margin-bottom: 1rem;">
+                    <p style="margin-bottom: 1rem;"><strong>Décision :</strong> <span
+                            style="color: #2e7d32; font-weight: 700;">{{ claim.get('decision_finale', 'Accepté')
+                            }}</span></p>
+                    <p style="color: #555; line-height: 1.6;"><strong>Justification de l'expert :</strong><br>
+                        {{ claim.get('justification', 'Votre dossier a été validé après vérification des preuves
+                        satellites et des rendements régionaux.') }}</p>
+                </div>
+                <p style="font-size: 0.9rem; color: #666; margin-top: 1rem;">Un agent vous contactera dans les
+                    prochaines 48h pour finaliser le versement.</p>
+            </div>
+            {% else %}
+            <p
+                style="padding: 3.5rem 2rem; background: rgba(211, 47, 47, 0.04); border-radius: 16px; border: 1px solid rgba(211, 47, 47, 0.15); color: #d32f2f; font-weight: 500; line-height: 2; max-width: 800px; margin: 0 auto; box-shadow: 0 10px 30px rgba(211, 47, 47, 0.05);">
+                Votre dossier est en cours d'examen par nos experts.<br>
+                Vous recevrez une notification dès qu'une décision sera prise.
+            </p>
+            {% endif %}
+        </div>
+        {% endif %}
+        <!-- Immutable Audit Log -->
+        <div class="glass-card" style="margin-top: 2rem; border: 1px dashed #cbd5e1; background: #f8fafc;">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-sm font-bold text-slate-700 uppercase tracking-wider">🔒 Registre de Traçabilité (Audit
+                    Trail)</h3>
+                <span
+                    class="px-2 py-0.5 rounded bg-slate-200 text-[10px] font-black text-slate-500 uppercase">Immuable</span>
+            </div>
+
+            <div class="overflow-x-auto">
+                <table class="min-w-full text-[11px] font-medium text-slate-500">
+                    <thead class="bg-slate-50 border-y border-slate-100">
+                        <tr>
+                            <th class="px-3 py-2 text-left uppercase">Horodatage</th>
+                            <th class="px-3 py-2 text-left uppercase">Acteur</th>
+                            <th class="px-3 py-2 text-left uppercase">Action</th>
+                            <th class="px-3 py-2 text-left uppercase">Preuve Numérique (Hash)</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100 font-mono">
+                        <tr>
+                            <td class="px-3 py-2">{{ claim.get('date_sinistre', '2024-11-20') }} 09:15</td>
+                            <td class="px-3 py-2 text-emerald-600">SYSTÈME (IA)</td>
+                            <td class="px-3 py-2 text-slate-700">Détection d'événement climatique</td>
+                            <td class="px-3 py-2 text-[10px]">0x8F3C...A41D</td>
+                        </tr>
+                        <tr>
+                            <td class="px-3 py-2">{{ claim.get('date_sinistre', '2024-11-20') }} 10:42</td>
+                            <td class="px-3 py-2 text-blue-600">CLIENT</td>
+                            <td class="px-3 py-2 text-slate-700">Déclaration du sinistre</td>
+                            <td class="px-3 py-2 text-[10px]">0x4E2B...9E0F</td>
+                        </tr>
+                        {% if claim.get('statut') == 'Traité' %}
+                        <tr>
+                            <td class="px-3 py-2">2024-12-05 14:20</td>
+                            <td class="px-3 py-2 text-amber-600">ADMIN</td>
+                            <td class="px-3 py-2 text-slate-700">Validation finale & Paiement</td>
+                            <td class="px-3 py-2 text-[10px]">0xBD91...7F42</td>
+                        </tr>
+                        {% endif %}
+                    </tbody>
+                </table>
+            </div>
+            <p class="mt-3 text-[9px] text-slate-400 italic">
+                * Ce registre est ancré cryptographiquement pour garantir l'intégrité des données.
+            </p>
+        </div>
+    </div>
+</div>
+{% endblock %}

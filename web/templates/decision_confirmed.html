@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+
+{% block title %}Décision confirmée{% endblock %}
+
+{% block content %}
+<div class="dashboard-container">
+    <div class="breadcrumb">
+        <a href="{{ url_for('claims.index') }}">Tableau de bord</a> / Décision Confirmée
+    </div>
+
+    <div class="page-header">
+        <div class="header-content">
+            <h2>✅ Décision enregistrée</h2>
+            <p class="subtitle">Votre décision a été traitée avec succès</p>
+        </div>
+    </div>
+
+    <div class="container-narrow" style="max-width: 800px; margin: 0 auto; padding: 0 4rem;">
+        <div class="glass-card" style="text-align: center; border-top: 6px solid #4CAF50;">
+            <div class="confirmation-icon" style="font-size: 4rem; margin-bottom: 1.5rem;">🎉</div>
+            <h3 style="justify-content: center; margin-bottom: 1rem;">C'est fait !</h3>
+            <p style="color: #666; margin-bottom: 2rem;">Les informations ont été transmises aux services
+                d'indemnisation.</p>
+
+            <div class="details-summary"
+                style="background: rgba(0,0,0,0.02); border-radius: 15px; padding: 1.5rem; text-align: left; margin-bottom: 2rem;">
+                <div class="info-item" style="margin-bottom: 1rem;">
+                    <span class="label">ID Sinistre</span>
+                    <span class="value">{{ claim.get('id_agriculteur', 'N/A') }}</span>
+                </div>
+                <div class="info-item" style="margin-bottom: 1rem;">
+                    <span class="label">Action sélectionnée</span>
+                    <span class="value" style="color: var(--primary-color); font-weight: 700;">{{ decision.replace('_',
+                        ' ').title() }}</span>
+                </div>
+                <div class="info-item">
+                    <span class="label">Recommandation RL</span>
+                    <span class="value">{{ rl_recommendation }}</span>
+                </div>
+            </div>
+
+            <a href="{{ url_for('claims.index') }}" class="btn btn-primary btn-large" style="display: inline-block;">
+                Retour au tableau de bord
+            </a>
+        </div>
+    </div>
+</div>
+{% endblock %}

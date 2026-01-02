@@ -1,0 +1,169 @@
+{% extends "base.html" %}
+
+{% block title %}Souscription Express - Sonbla{% endblock %}
+
+{% block content %}
+<div class="registration-container" style="padding: 4rem 2rem;">
+    <div class="page-header" style="text-align: center; margin-bottom: 3rem;">
+        <span class="badge-new"
+            style="background: var(--accent-color); color: var(--bg-dark); padding: 4px 12px; border-radius: 20px; font-size: 0.8rem; font-weight: 700;">NOUVEAU
+            - IA PROPULSÉ</span>
+        <h1 style="color: white; margin-top: 1rem;">Souscription Instantanée</h1>
+        <p class="subtitle" style="color: rgba(255,255,255,0.7);">Obtenez votre devis d'assurance en 10 secondes grâce à
+            notre modèle prédictif de risque.</p>
+    </div>
+
+    <div class="subscription-grid"
+        style="display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; max-width: 1000px; margin: 0 auto;">
+        <!-- Form Section -->
+        <div class="form-card glass-card"
+            style="background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); padding: 2rem; border-radius: 24px;">
+            <h3 class="card-title" style="color: white; margin-bottom: 1.5rem;">Détails de l'Exploitation</h3>
+            <form method="POST" class="subscription-form">
+                <div class="form-group" style="margin-bottom: 1.5rem;">
+                    <label
+                        style="display: block; color: rgba(255,255,255,0.6); font-size: 0.85rem; margin-bottom: 0.5rem;">Gouvernorat</label>
+                    <select name="gouvernorat" required
+                        style="width: 100%; padding: 0.8rem; background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2); border-radius: 8px; color: white;">
+                        <option value="Kairouan">Kairouan</option>
+                        <option value="Tunis">Tunis</option>
+                        <option value="Sfax">Sfax</option>
+                        <option value="Beja">Beja</option>
+                        <option value="Jendouba">Jendouba</option>
+                        <option value="Sidi Bouzid">Sidi Bouzid</option>
+                        <option value="Siliana">Siliana</option>
+                        <option value="Kef">Le Kef</option>
+                    </select>
+                </div>
+
+                <div class="form-group" style="margin-bottom: 1.5rem;">
+                    <label
+                        style="display: block; color: rgba(255,255,255,0.6); font-size: 0.85rem; margin-bottom: 0.5rem;">Surface
+                        (Hectares)</label>
+                    <input type="number" name="surface_ha" placeholder="Ex: 15" step="0.1" required
+                        style="width: 100%; padding: 0.8rem; background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2); border-radius: 8px; color: white;">
+                </div>
+
+                <div class="form-group" style="margin-bottom: 1.5rem;">
+                    <label
+                        style="display: block; color: rgba(255,255,255,0.6); font-size: 0.85rem; margin-bottom: 0.5rem;">Culture
+                        Principale</label>
+                    <select name="culture" required
+                        style="width: 100%; padding: 0.8rem; background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2); border-radius: 8px; color: white;">
+                        <option value="olives">Olives</option>
+                        <option value="cereals">Céréales</option>
+                        <option value="dates">Dattes</option>
+                        <option value="vegetables">Maraîchage</option>
+                    </select>
+                </div>
+
+                <div class="form-group" style="margin-bottom: 2rem;">
+                    <label
+                        style="display: block; color: rgba(255,255,255,0.6); font-size: 0.85rem; margin-bottom: 0.5rem;">Type
+                        d'Irrigation</label>
+                    <select name="type_irrigation" required
+                        style="width: 100%; padding: 0.8rem; background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2); border-radius: 8px; color: white;">
+                        <option value="pluvial">Pluvial (Bour)</option>
+                        <option value="irrigated">Irrigué</option>
+                    </select>
+                </div>
+
+                <button type="submit" class="btn-primary-action"
+                    style="width: 100%; padding: 1rem; background: var(--accent-color); border: none; border-radius: 8px; color: var(--bg-dark); font-weight: 700; cursor: pointer;">Générer
+                    mon Devis IA</button>
+            </form>
+        </div>
+
+        <!-- Result Section -->
+        <div class="result-card glass-card"
+            style="background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); padding: 2rem; border-radius: 24px; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center;">
+            {% if prediction %}
+            <div class="prediction-success">
+                <div class="success-header">
+                    <span class="status-indicator"
+                        style="color: var(--accent-color); font-weight: 600; font-size: 0.8rem; text-transform: uppercase;">Analyse
+                        Terminée</span>
+                    <h2 style="color: white; margin: 1rem 0;">Votre Offre Sur-Mesure</h2>
+                </div>
+
+                <div class="metric-highlight"
+                    style="background: rgba(255,255,255,0.05); padding: 2rem; border-radius: 12px; margin: 1.5rem 0; border: 1px solid rgba(255,255,255,0.1);">
+                    <span class="label"
+                        style="display: block; font-size: 0.85rem; opacity: 0.6; margin-bottom: 0.5rem;">Prime Annuelle
+                        Recommandée</span>
+                    <span class="value"
+                        style="display: block; font-size: 2.5rem; font-weight: 700; color: var(--accent-color);">{{
+                        prediction.premium_tnd }} TND</span>
+                </div>
+
+                <div class="segment-info" style="margin-bottom: 2rem;">
+                    <p style="color: white;"><strong>Segment de Risque :</strong> {{ prediction.segment }}</p>
+                    <div class="confidence-bar" style="margin-top: 1rem;">
+                        <label style="font-size: 0.8rem; opacity: 0.6;">Indice de Confiance IA: {{
+                            prediction['confidence_%'] }}%</label>
+                        <div class="progress"
+                            style="width: 100%; height: 6px; background: rgba(255,255,255,0.1); border-radius: 10px; margin-top: 0.5rem;">
+                            <div class="progress-bar"
+                                style="width: {{ prediction['confidence_%'] }}%; height: 100%; background: var(--accent-color); border-radius: 10px;">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+
+                <div class="ai-insight"
+                    style="background: rgba(193, 255, 114, 0.05); padding: 1.5rem; border-radius: 12px; margin-bottom: 2rem; border-left: 3px solid var(--accent-color);">
+                    <h4
+                        style="color: var(--accent-color); margin: 0 0 1rem 0; font-size: 0.9rem; text-transform: uppercase;">
+                        Rapport d'Actuaire IA</h4>
+                    <div class="actuarial-table" style="font-size: 0.85rem; color: rgba(255,255,255,0.7);">
+                        <div style="display: flex; justify-content: space-between; margin-bottom: 0.5rem;">
+                            <span>Valeur de Récolte Estimée:</span>
+                            <span style="color: white;">{{ prediction.actuarial_details.insured_value }} TND</span>
+                        </div>
+                        <div style="display: flex; justify-content: space-between; margin-bottom: 0.5rem;">
+                            <span>Prime Pure (Fréquence x Sévérité):</span>
+                            <span style="color: white;">{{ prediction.actuarial_details.pure_premium }} TND</span>
+                        </div>
+                        <div style="display: flex; justify-content: space-between; margin-bottom: 0.5rem;">
+                            <span>Chargement de Sécurité:</span>
+                            <span style="color: white;">{{ prediction.actuarial_details.safety_loading }} TND</span>
+                        </div>
+                        <div style="display: flex; justify-content: space-between;">
+                            <span>Frais Techniques & Admin:</span>
+                            <span style="color: white;">{{ prediction.actuarial_details.admin_fees }} TND</span>
+                        </div>
+                    </div>
+                </div>
+
+                <button class="btn-secondary-outline" onclick="alert('Demande envoyée !')"
+                    style="padding: 0.8rem 2rem; background: transparent; border: 1px solid var(--accent-color); color: var(--accent-color); border-radius: 8px; cursor: pointer; font-weight: 600;">Confirmer
+                    la Souscription</button>
+            </div>
+            {% else %}
+            <div class="prediction-placeholder">
+                <div class="ai-icon-anim"
+                    style="font-size: 4rem; margin-bottom: 1.5rem; animation: float 3s ease-in-out infinite;">🤖</div>
+                <h3 style="color: white;">Prêt pour l'analyse</h3>
+                <p style="color: rgba(255,255,255,0.6);">Remplissez le formulaire pour que notre modèle de clustering
+                    évalue votre profil de vulnérabilité.</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<style>
+    @keyframes float {
+
+        0%,
+        100% {
+            transform: translateY(0);
+        }
+
+        50% {
+            transform: translateY(-15px);
+        }
+    }
+</style>
+{% endblock %}

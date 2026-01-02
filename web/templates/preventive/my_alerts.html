@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+
+{% block title %}Mes Alertes - AgriTrust 365{% endblock %}
+
+{% block content %}
+<div class="dashboard-container">
+    <div class="page-header">
+        <div class="header-content">
+            <h2>🛡️ Mes Alertes Préventives</h2>
+            <p class="subtitle">Agissez avant qu'il ne soit trop tard.</p>
+        </div>
+    </div>
+
+    <div class="container-narrow">
+        <!-- Summary Cards -->
+        <div class="stats-grid mb-4">
+            <div class="glass-card text-center py-4">
+                <div class="display-4 text-warning">{{ data.active_alerts|length }}</div>
+                <div class="text-muted text-uppercase small">Alertes Actives</div>
+            </div>
+            <div class="glass-card text-center py-4">
+                <div
+                    class="display-4 {% if data.preparation_score == 'A' %}text-success{% elif data.preparation_score == 'B' %}text-info{% else %}text-danger{% endif %}">
+                    {{ data.preparation_score }}
+                </div>
+                <div class="text-muted text-uppercase small">Score de Préparation</div>
+            </div>
+        </div>
+
+        <!-- Alert List -->
+        <h3 class="mb-3">Alertes Météo</h3>
+        {% if data.active_alerts %}
+        <div class="alerts-list">
+            {% for alert in data.active_alerts %}
+            <div class="glass-card alert-card mb-3"
+                style="border-left: 5px solid {% if alert.risk_level == 'high' %}#d32f2f{% else %}#f57c00{% endif %};">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <span
+                            class="badge {% if alert.risk_level == 'high' %}bg-danger{% else %}bg-warning{% endif %} mb-2">
+                            {{ alert.event_type|upper }}
+                        </span>
+                        <h4 class="h5 mb-1">{{ alert.region }}</h4>
+                        <p class="mb-0 text-muted small">
+                            <i class="far fa-clock"></i> Prévu pour : {{ alert.forecast_time }}
+                        </p>
+                    </div>
+                    <div class="text-end">
+                        <span class="d-block h3 mb-0">{{ alert.anticipation }}h</span>
+                        <small>Anticipation</small>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="glass-card text-center py-5">
+            <i class="fas fa-sun text-warning fa-3x mb-3"></i>
+            <p class="lead">Aucune alerte active. Tout va bien.</p>
+        </div>
+        {% endif %}
+
+        <!-- Recommendations -->
+        <h3 class="mt-5 mb-3">Conseils Personnalisés</h3>
+        <div class="glass-card">
+            <ul class="list-group list-group-flush">
+                <li class="list-group-item bg-transparent">
+                    <i class="fas fa-check-circle text-success me-2"></i> Vérifiez vos filets anti-grêle.
+                </li>
+                <li class="list-group-item bg-transparent">
+                    <i class="fas fa-check-circle text-success me-2"></i> Mettez à jour vos photos de parcelles.
+                </li>
+            </ul>
+        </div>
+    </div>
+</div>
+{% endblock %}

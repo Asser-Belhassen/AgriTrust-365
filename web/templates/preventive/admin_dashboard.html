@@ -1,0 +1,678 @@
+{% extends "base.html" %}
+
+{% block title %}Système de Prévention - AgriTrust 365{% endblock %}
+
+{% block content %}
+<style>
+    .prevention-dashboard {
+        padding: 2rem;
+        max-width: 1400px;
+        margin: 0 auto;
+    }
+
+    .dashboard-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 2rem;
+        flex-wrap: wrap;
+        gap: 1rem;
+    }
+
+    .dashboard-header h1 {
+        color: #1a237e;
+        margin: 0;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .header-actions {
+        display: flex;
+        gap: 0.75rem;
+    }
+
+    .btn-action {
+        padding: 0.75rem 1.5rem;
+        border-radius: 25px;
+        border: none;
+        cursor: pointer;
+        font-weight: 600;
+        transition: all 0.3s;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .btn-primary {
+        background: linear-gradient(135deg, #4CAF50, #45a049);
+        color: white;
+    }
+
+    .btn-secondary {
+        background: white;
+        color: #1a237e;
+        border: 2px solid #1a237e;
+    }
+
+    .btn-action:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+    }
+
+    /* Stats Grid */
+    .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 1.5rem;
+        margin-bottom: 2rem;
+    }
+
+    .stat-card {
+        background: white;
+        border-radius: 16px;
+        padding: 1.5rem;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+        text-align: center;
+        transition: transform 0.3s;
+    }
+
+    .stat-card:hover {
+        transform: translateY(-4px);
+    }
+
+    .stat-icon {
+        font-size: 2.5rem;
+        margin-bottom: 0.5rem;
+    }
+
+    .stat-value {
+        font-size: 2rem;
+        font-weight: 700;
+        color: #1a237e;
+    }
+
+    .stat-label {
+        color: #666;
+        font-size: 0.9rem;
+        margin-top: 0.25rem;
+    }
+
+    .stat-card.good .stat-value {
+        color: #4CAF50;
+    }
+
+    .stat-card.warning .stat-value {
+        color: #ff9800;
+    }
+
+    .stat-card.danger .stat-value {
+        color: #f44336;
+    }
+
+    /* Sections */
+    .dashboard-section {
+        background: white;
+        border-radius: 16px;
+        padding: 1.5rem;
+        margin-bottom: 1.5rem;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+    }
+
+    .section-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 1rem;
+        padding-bottom: 0.75rem;
+        border-bottom: 2px solid #f0f0f0;
+    }
+
+    .section-header h2 {
+        margin: 0;
+        font-size: 1.25rem;
+        color: #333;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    /* Performance Grid */
+    .performance-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+        gap: 1.5rem;
+    }
+
+    .region-card,
+    .event-card {
+        background: #f8f9fa;
+        border-radius: 12px;
+        padding: 1rem;
+        border-left: 4px solid #4CAF50;
+    }
+
+    .region-card h4,
+    .event-card h4 {
+        margin: 0 0 0.5rem 0;
+        color: #1a237e;
+    }
+
+    .metric-row {
+        display: flex;
+        justify-content: space-between;
+        padding: 0.35rem 0;
+        font-size: 0.9rem;
+    }
+
+    .metric-row .label {
+        color: #666;
+    }
+
+    .metric-row .value {
+        font-weight: 600;
+    }
+
+    .metric-row .value.good {
+        color: #4CAF50;
+    }
+
+    .metric-row .value.warning {
+        color: #ff9800;
+    }
+
+    .metric-row .value.danger {
+        color: #f44336;
+    }
+
+    /* Forecast Widget */
+    .forecast-widget {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        border-radius: 16px;
+        padding: 1.5rem;
+        color: white;
+        margin-bottom: 1.5rem;
+    }
+
+    .forecast-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 1rem;
+    }
+
+    .forecast-header h3 {
+        margin: 0;
+    }
+
+    .forecast-region-select {
+        padding: 0.5rem 1rem;
+        border-radius: 20px;
+        border: 2px solid rgba(255, 255, 255, 0.3);
+        background: rgba(255, 255, 255, 0.1);
+        color: white;
+        font-size: 0.9rem;
+    }
+
+    .forecast-region-select option {
+        color: #333;
+    }
+
+    .forecast-content {
+        display: flex;
+        gap: 2rem;
+        flex-wrap: wrap;
+    }
+
+    .current-weather {
+        text-align: center;
+        min-width: 120px;
+    }
+
+    .current-weather .temp {
+        font-size: 3rem;
+        font-weight: 300;
+    }
+
+    .current-weather .conditions {
+        opacity: 0.8;
+        font-size: 0.9rem;
+    }
+
+    .risks-preview {
+        flex: 1;
+    }
+
+    .risk-item {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        padding: 0.5rem;
+        background: rgba(255, 255, 255, 0.1);
+        border-radius: 8px;
+        margin-bottom: 0.5rem;
+    }
+
+    .risk-item .icon {
+        font-size: 1.5rem;
+    }
+
+    .risk-item .details {
+        flex: 1;
+    }
+
+    .risk-item .type {
+        font-weight: 600;
+    }
+
+    .risk-item .prob {
+        opacity: 0.8;
+        font-size: 0.85rem;
+    }
+
+    .risk-badge {
+        padding: 0.25rem 0.75rem;
+        border-radius: 15px;
+        font-size: 0.75rem;
+        font-weight: 600;
+        text-transform: uppercase;
+    }
+
+    .risk-badge.critical {
+        background: #f44336;
+    }
+
+    .risk-badge.high {
+        background: #ff9800;
+    }
+
+    .risk-badge.moderate {
+        background: #ffc107;
+        color: #333;
+    }
+
+    /* Simulation Box */
+    .simulation-box {
+        background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+        border-radius: 16px;
+        padding: 1.5rem;
+        color: white;
+        text-align: center;
+    }
+
+    .simulation-box h3 {
+        margin: 0 0 0.5rem 0;
+    }
+
+    .simulation-box p {
+        opacity: 0.9;
+        margin-bottom: 1rem;
+    }
+
+    .btn-simulate {
+        background: white;
+        color: #11998e;
+        padding: 0.75rem 2rem;
+        border: none;
+        border-radius: 25px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.3s;
+    }
+
+    .btn-simulate:hover {
+        transform: scale(1.05);
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+    }
+
+    /* Result Modal */
+    .modal-overlay {
+        display: none;
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.6);
+        z-index: 1000;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .modal-content {
+        background: white;
+        border-radius: 20px;
+        padding: 2rem;
+        max-width: 500px;
+        width: 90%;
+        max-height: 80vh;
+        overflow-y: auto;
+    }
+
+    .modal-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 1.5rem;
+    }
+
+    .modal-header h3 {
+        margin: 0;
+        color: #1a237e;
+    }
+
+    .modal-close {
+        background: none;
+        border: none;
+        font-size: 1.5rem;
+        cursor: pointer;
+        color: #666;
+    }
+
+    .result-item {
+        display: flex;
+        justify-content: space-between;
+        padding: 0.75rem;
+        border-bottom: 1px solid #f0f0f0;
+    }
+
+    .result-item:last-child {
+        border-bottom: none;
+    }
+
+    .result-label {
+        color: #666;
+    }
+
+    .result-value {
+        font-weight: 600;
+        color: #1a237e;
+    }
+
+    .score-display {
+        text-align: center;
+        padding: 1.5rem;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        border-radius: 12px;
+        color: white;
+        margin: 1rem 0;
+    }
+
+    .score-display .score {
+        font-size: 3rem;
+        font-weight: 700;
+    }
+
+    .score-display .category {
+        opacity: 0.9;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+    }
+</style>
+
+<div class="prevention-dashboard">
+    <div class="dashboard-header">
+        <h1>🛡️ Système de Prévention Météo</h1>
+        <div class="header-actions">
+            <a href="{{ url_for('preventive.alerts_list') }}" class="btn-action btn-secondary">
+                📋 Alertes
+            </a>
+            <a href="{{ url_for('preventive.scores_list') }}" class="btn-action btn-secondary">
+                🏆 Scores
+            </a>
+        </div>
+    </div>
+
+    <!-- Stats Overview -->
+    <div class="stats-grid">
+        <div class="stat-card">
+            <div class="stat-icon">📤</div>
+            <div class="stat-value">{{ performance.overall.alerts_sent }}</div>
+            <div class="stat-label">Alertes envoyées</div>
+        </div>
+        <div class="stat-card good">
+            <div class="stat-icon">✅</div>
+            <div class="stat-value">{{ performance.overall.precision }}</div>
+            <div class="stat-label">Précision</div>
+        </div>
+        <div class="stat-card warning">
+            <div class="stat-icon">⚠️</div>
+            <div class="stat-value">{{ performance.overall.false_alert_rate }}</div>
+            <div class="stat-label">Fausses alertes</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-icon">⏱️</div>
+            <div class="stat-value">{{ performance.overall.avg_anticipation_hours }}</div>
+            <div class="stat-label">Anticipation moy.</div>
+        </div>
+    </div>
+
+    <!-- Weather Forecast Widget -->
+    <div class="forecast-widget">
+        <div class="forecast-header">
+            <h3>🌤️ Prévisions Météo</h3>
+            <select class="forecast-region-select" id="forecastRegion" onchange="loadForecast()">
+                <option value="Sfax">Sfax</option>
+                <option value="Tunis">Tunis</option>
+                <option value="Sousse">Sousse</option>
+                <option value="Kairouan">Kairouan</option>
+                <option value="Gabès">Gabès</option>
+                <option value="Bizerte">Bizerte</option>
+                <option value="Béja">Béja</option>
+            </select>
+        </div>
+        <div class="forecast-content">
+            <div class="current-weather">
+                <div class="temp" id="forecastTemp">--°C</div>
+                <div class="conditions" id="forecastProvider">Chargement...</div>
+            </div>
+            <div class="risks-preview" id="forecastRisks">
+                <p style="opacity: 0.8;">Sélectionnez une région pour voir les risques</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Performance by Region -->
+    <div class="dashboard-section">
+        <div class="section-header">
+            <h2>📍 Performance par Région</h2>
+        </div>
+        <div class="performance-grid">
+            {% for region, metrics in performance.by_region.items() %}
+            <div class="region-card">
+                <h4>{{ region }}</h4>
+                <div class="metric-row">
+                    <span class="label">Précision</span>
+                    <span
+                        class="value {% if metrics.precision|replace('%','')|float > 70 %}good{% elif metrics.precision|replace('%','')|float > 50 %}warning{% else %}danger{% endif %}">
+                        {{ metrics.precision }}
+                    </span>
+                </div>
+                <div class="metric-row">
+                    <span class="label">Alertes</span>
+                    <span class="value">{{ metrics.alerts }}</span>
+                </div>
+            </div>
+            {% else %}
+            <p style="color: #666;">Aucune donnée régionale disponible</p>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- Performance by Event Type -->
+    <div class="dashboard-section">
+        <div class="section-header">
+            <h2>🌪️ Performance par Type d'Événement</h2>
+        </div>
+        <div class="performance-grid">
+            {% for event, metrics in performance.by_event_type.items() %}
+            <div class="event-card">
+                <h4>
+                    {% if event == 'hail' %}🌨️ Grêle
+                    {% elif event == 'drought' %}☀️ Sécheresse
+                    {% elif event == 'frost' %}❄️ Gel
+                    {% elif event == 'heat' %}🔥 Canicule
+                    {% elif event == 'storm' %}🌪️ Tempête
+                    {% elif event == 'flood' %}🌊 Inondation
+                    {% else %}{{ event }}
+                    {% endif %}
+                </h4>
+                <div class="metric-row">
+                    <span class="label">Précision</span>
+                    <span class="value">{{ metrics.precision }}</span>
+                </div>
+                <div class="metric-row">
+                    <span class="label">Alertes</span>
+                    <span class="value">{{ metrics.alerts }}</span>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- Simulation Box -->
+    <div class="simulation-box">
+        <h3>🧪 Tester le Système</h3>
+        <p>Exécutez une simulation complète: Alerte → NDVI → Score</p>
+        <button class="btn-simulate" onclick="runSimulation()">
+            Lancer la Simulation
+        </button>
+    </div>
+</div>
+
+<!-- Result Modal -->
+<div class="modal-overlay" id="resultModal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3>🎯 Résultat de la Simulation</h3>
+            <button class="modal-close" onclick="closeModal()">×</button>
+        </div>
+        <div id="modalBody">
+            <!-- Filled by JS -->
+        </div>
+    </div>
+</div>
+
+<script>
+    // Load forecast on page load
+    document.addEventListener('DOMContentLoaded', () => {
+        loadForecast();
+    });
+
+    async function loadForecast() {
+        const region = document.getElementById('forecastRegion').value;
+
+        try {
+            const response = await fetch(`/preventive/api/forecast/${region}`);
+            const data = await response.json();
+
+            if (data.error) throw new Error(data.error);
+
+            document.getElementById('forecastTemp').textContent = `${data.temperature.toFixed(1)}°C`;
+            document.getElementById('forecastProvider').textContent = `via ${data.provider}`;
+
+            // Display risks
+            const risksContainer = document.getElementById('forecastRisks');
+            if (data.risks.length === 0) {
+                risksContainer.innerHTML = '<p style="opacity: 0.8;">✅ Aucun risque détecté pour les prochains jours</p>';
+            } else {
+                risksContainer.innerHTML = data.risks.slice(0, 3).map(risk => {
+                    const icons = { hail: '🌨️', frost: '❄️', heat: '🔥', storm: '🌪️', flood: '🌊', drought: '☀️' };
+                    return `
+                        <div class="risk-item">
+                            <span class="icon">${icons[risk.type] || '⚠️'}</span>
+                            <div class="details">
+                                <div class="type">${risk.type.toUpperCase()}</div>
+                                <div class="prob">${(risk.probability * 100).toFixed(0)}% - ${risk.time.split('T')[0]}</div>
+                            </div>
+                            <span class="risk-badge ${risk.level}">${risk.level}</span>
+                        </div>
+                    `;
+                }).join('');
+            }
+        } catch (error) {
+            console.error('Forecast error:', error);
+            document.getElementById('forecastTemp').textContent = '--°C';
+            document.getElementById('forecastProvider').textContent = 'Erreur de chargement';
+        }
+    }
+
+    async function runSimulation() {
+        const btn = document.querySelector('.btn-simulate');
+        if (btn) btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Simulation...';
+
+        try {
+            const response = await fetch('{{ url_for("preventive.api_simulate_scenario") }}', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' }
+            });
+
+            const text = await response.text();
+            let data;
+            try {
+                data = JSON.parse(text);
+            } catch (e) {
+                console.error("Server returned non-JSON response:", text);
+                throw new Error("Le serveur a retourné un format invalide (HTML). Vérifiez les logs backend.");
+            }
+
+            if (data.success) {
+                const scenario = data.scenario;
+
+                document.getElementById('modalBody').innerHTML = `
+                    <div class="result-item">
+                        <span class="result-label">ID Alerte</span>
+                        <span class="result-value">${scenario.alert_id}</span>
+                    </div>
+                    <div class="result-item">
+                        <span class="result-label">Type d'événement</span>
+                        <span class="result-value">${scenario.event_type.toUpperCase()}</span>
+                    </div>
+                    <div class="result-item">
+                        <span class="result-label">Anticipation</span>
+                        <span class="result-value">${scenario.anticipation_hours.toFixed(0)}h</span>
+                    </div>
+                    <div class="result-item">
+                        <span class="result-label">Chute NDVI</span>
+                        <span class="result-value">${(scenario.ndvi_drop_percent * 100).toFixed(1)}%</span>
+                    </div>
+                    <div class="result-item">
+                        <span class="result-label">Impact confirmé</span>
+                        <span class="result-value">${scenario.impact_confirmed ? '✅ Oui' : '❌ Non'}</span>
+                    </div>
+                    <div class="result-item">
+                        <span class="result-label">Sévérité</span>
+                        <span class="result-value">${scenario.impact_label} (${(scenario.impact_severity * 100).toFixed(0)}%)</span>
+                    </div>
+                    
+                    <div class="score-display">
+                        <div class="score">${scenario.preparation_score}/100</div>
+                        <div class="category">${scenario.score_category}</div>
+                    </div>
+                    
+                    <p style="font-size: 0.85rem; color: #666; text-align: center; margin-top: 1rem;">
+                        ⚠️ Ce score est informatif et n'affecte pas les droits d'indemnisation
+                    </p>
+                `;
+
+                document.getElementById('resultModal').style.display = 'flex';
+            } else {
+                throw new Error(data.error || "Une erreur inconnue est survenue");
+            }
+
+        } catch (error) {
+            console.error('Simulation error:', error);
+            alert('Erreur Simulation: ' + error.message);
+        } finally {
+            if (btn) btn.innerHTML = 'Lancer la Simulation';
+        }
+    }
+
+    function closeModal() {
+        document.getElementById('resultModal').style.display = 'none';
+    }
+
+    // Close modal on outside click
+    document.getElementById('resultModal').addEventListener('click', (e) => {
+        if (e.target.id === 'resultModal') closeModal();
+    });
+</script>
+
+{% endblock %}

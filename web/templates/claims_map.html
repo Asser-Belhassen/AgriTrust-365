@@ -1,0 +1,308 @@
+{% extends "base.html" %}
+
+{% block title %}Carte des Sinistres - AgriTrust 365{% endblock %}
+
+{% block content %}
+<!-- Leaflet CSS -->
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.4.1/dist/MarkerCluster.css" />
+<link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.4.1/dist/MarkerCluster.Default.css" />
+
+<div class="relative w-full h-[calc(100vh-64px)] overflow-hidden bg-gray-100">
+    <!-- The Map -->
+    <div id="claimsMap" class="w-full h-full z-0"></div>
+
+    <!-- Floating Top Bar (Filters) -->
+    <div class="absolute top-4 left-4 z-[1000] flex flex-wrap gap-2">
+        <div
+            class="bg-white/90 backdrop-blur-md shadow-lg rounded-xl p-3 flex gap-4 items-center border border-white/20">
+            <div class="flex flex-col">
+                <label class="text-[10px] uppercase tracking-wider text-gray-500 font-bold mb-1">Région</label>
+                <select id="filterRegion" onchange="applyFilters()"
+                    class="bg-transparent border-none text-sm font-medium focus:ring-0 p-0 cursor-pointer">
+                    <option value="">Toutes</option>
+                    {% for region in regions %}
+                    <option value="{{ region }}">{{ region }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="h-8 w-px bg-gray-200"></div>
+            <div class="flex flex-col">
+                <label class="text-[10px] uppercase tracking-wider text-gray-500 font-bold mb-1">Culture</label>
+                <select id="filterCrop" onchange="applyFilters()"
+                    class="bg-transparent border-none text-sm font-medium focus:ring-0 p-0 cursor-pointer">
+                    <option value="">Toutes</option>
+                    {% for crop in crops %}
+                    <option value="{{ crop }}">{{ crop }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="h-8 w-px bg-gray-200"></div>
+            <div class="flex flex-col">
+                <label class="text-[10px] uppercase tracking-wider text-gray-500 font-bold mb-1">Risque Min</label>
+                <input type="range" id="filterRisk" min="0" max="1" step="0.1" value="0" onchange="applyFilters()"
+                    class="h-1.5 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-emerald-600">
+            </div>
+        </div>
+    </div>
+
+    <!-- Floating Stats Panel (Glassmorphism) -->
+    <div class="absolute top-4 right-4 z-[1000] w-80">
+        <div class="bg-white/90 backdrop-blur-md shadow-xl rounded-2xl border border-white/40 overflow-hidden">
+            <div class="bg-emerald-600/10 p-4 border-b border-emerald-100">
+                <h3 class="text-emerald-900 font-bold flex items-center">
+                    <i class="fas fa-chart-pie mr-2"></i> Résumé Analytique
+                </h3>
+            </div>
+            <div class="p-4">
+                <div class="grid grid-cols-2 gap-3 mb-4">
+                    <div class="bg-white rounded-xl p-3 border border-gray-100 shadow-sm">
+                        <span class="text-[10px] uppercase text-gray-400 font-bold block mb-1">Total</span>
+                        <span class="text-xl font-black text-gray-800" id="statTotal">{{ claims|length }}</span>
+                    </div>
+                    <div class="bg-white rounded-xl p-3 border border-gray-100 shadow-sm">
+                        <span class="text-[10px] uppercase text-gray-400 font-bold block mb-1">Haut Risque</span>
+                        <span class="text-xl font-black text-red-600" id="statHighRisk">-</span>
+                    </div>
+                    <div class="bg-white rounded-xl p-3 border border-gray-100 shadow-sm">
+                        <span class="text-[10px] uppercase text-gray-400 font-bold block mb-1">En Attente</span>
+                        <span class="text-xl font-black text-amber-600" id="statPending">-</span>
+                    </div>
+                    <div class="bg-white rounded-xl p-3 border border-gray-100 shadow-sm">
+                        <span class="text-[10px] uppercase text-gray-400 font-bold block mb-1">Montant</span>
+                        <span class="text-xl font-black text-emerald-700" id="statAmount">-</span>
+                    </div>
+                </div>
+
+                <!-- Legend -->
+                <div class="space-y-2 mt-2 pt-2 border-t border-gray-100">
+                    <div class="flex items-center justify-between text-xs">
+                        <div class="flex items-center">
+                            <span class="w-3 h-3 rounded-full bg-amber-500 mr-2 border border-white"></span>
+                            <span class="text-gray-600">En attente</span>
+                        </div>
+                        <div class="flex items-center">
+                            <span class="w-3 h-3 rounded-full bg-blue-500 mr-2 border border-white"></span>
+                            <span class="text-gray-600">Vérifié</span>
+                        </div>
+                    </div>
+                    <div class="flex items-center justify-between text-xs">
+                        <div class="flex items-center">
+                            <span class="w-3 h-3 rounded-full bg-red-500 mr-2 border border-white"></span>
+                            <span class="text-gray-600">Suspect</span>
+                        </div>
+                        <div class="flex items-center">
+                            <span class="w-3 h-3 rounded-full bg-emerald-500 mr-2 border border-white"></span>
+                            <span class="text-gray-600">Approuvé</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Details List (Collapsible / Dynamic) -->
+            <div id="claimsList" class="p-4 bg-gray-50/50 max-h-60 overflow-y-auto border-t border-gray-100">
+                <p class="text-center text-xs text-gray-400 py-4 italic font-medium">Cliquez sur un marqueur pour les
+                    détails...</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    /* Leaflet Overrides */
+    .marker-cluster div {
+        font-weight: 800 !important;
+        color: white !important;
+        font-size: 14px !important;
+    }
+
+    .leaflet-popup-content-wrapper {
+        border-radius: 16px !important;
+        box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1) !important;
+        padding: 0 !important;
+        overflow: hidden;
+    }
+
+    .leaflet-popup-content {
+        margin: 0 !important;
+        width: 220px !important;
+    }
+
+    .leaflet-container {
+        font-family: 'Inter', sans-serif !important;
+    }
+
+    .marker-icon {
+        width: 32px;
+        height: 32px;
+        border-radius: 50%;
+        border: 4px solid white;
+        box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        font-size: 14px;
+        animation: marker-drop 0.4s ease-out;
+    }
+
+    @keyframes marker-drop {
+        from {
+            transform: translateY(-20px);
+            opacity: 0;
+        }
+
+        to {
+            transform: translateY(0);
+            opacity: 1;
+        }
+    }
+</style>
+
+<!-- Leaflet JS -->
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://unpkg.com/leaflet.markercluster@1.4.1/dist/leaflet.markercluster.js"></script>
+
+<script>
+    const claimsData = {{ claims_json | safe }};
+    const tunisiaCenter = [34.0, 9.0];
+
+    const map = L.map('claimsMap', { zoomControl: false }).setView(tunisiaCenter, 7);
+    L.control.zoom({ position: 'bottomleft' }).addTo(map);
+
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '© OpenStreetMap - AgriTrust',
+        maxZoom: 18
+    }).addTo(map);
+
+    const markers = L.markerClusterGroup({
+        spiderfyOnMaxZoom: true,
+        showCoverageOnHover: false,
+        iconCreateFunction: function (cluster) {
+            const count = cluster.getChildCount();
+            let c = ' bg-emerald-500/80';
+            if (count > 20) c = ' bg-red-500/80';
+            else if (count > 5) c = ' bg-amber-500/80';
+
+            return new L.DivIcon({
+                html: `<div class="w-10 h-10 rounded-full flex items-center justify-center text-white backdrop-blur-md border-2 border-white shadow-lg ${c}"><span>${count}</span></div>`,
+                className: 'marker-cluster-custom',
+                iconSize: L.point(40, 40)
+            });
+        }
+    });
+
+    let allMarkers = [];
+
+    function getStatusColor(claim) {
+        const status = claim.statut || 'En attente';
+        const risk = claim.probability_sinistre || 0;
+        if (status === 'Traité') return '#10b981'; // Emerald
+        if (risk > 0.7) return '#ef4444'; // Red
+        if (status === 'Vérifié') return '#3b82f6'; // Blue
+        return '#f59e0b'; // Amber
+    }
+
+    function createPopupContent(claim) {
+        return `
+            <div class="p-0">
+                <div class="bg-gray-900 p-4 text-white">
+                    <h4 class="font-bold text-sm m-0">${claim.culture || 'Sinistre'}</h4>
+                    <span class="text-[10px] opacity-70">ID: ${claim.id_agriculteur}</span>
+                </div>
+                <div class="p-4 space-y-2 text-xs">
+                    <div class="flex justify-between border-b pb-1 border-gray-100">
+                        <span class="text-gray-400">Région</span>
+                        <span class="font-semibold text-gray-800">${claim.region || 'N/A'}</span>
+                    </div>
+                    <div class="flex justify-between border-b pb-1 border-gray-100">
+                        <span class="text-gray-400">Montant</span>
+                        <span class="font-bold text-emerald-600">${(claim.montant_indemnisation_tnd || 0).toLocaleString()} TND</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-gray-400">Score de Risque</span>
+                        <span class="font-bold text-red-500">${((claim.probability_sinistre || 0) * 100).toFixed(0)}%</span>
+                    </div>
+                    <a href="/claim/${claim.id_agriculteur}" class="block mt-4 text-center bg-gray-900 text-white p-2 rounded-lg font-bold hover:bg-gray-800 transition-colors">
+                        Détails Dossier
+                    </a>
+                </div>
+            </div>
+        `;
+    }
+
+    function updateSidebar(claim) {
+        const color = getStatusColor(claim);
+        document.getElementById('claimsList').innerHTML = `
+            <div class="bg-white p-3 rounded-xl shadow-sm border-l-4" style="border-left-color: ${color}">
+                <h4 class="font-bold text-gray-900 text-sm mb-1 line-clamp-1">${claim.culture || 'Sinistre'}</h4>
+                <div class="text-[10px] text-gray-400 mb-2">${claim.id_agriculteur} - ${claim.region || 'Unknown'}</div>
+                <div class="flex justify-between items-end">
+                    <span class="text-xs font-black text-emerald-700">${(claim.montant_indemnisation_tnd || 0).toLocaleString()} TND</span>
+                    <span class="text-[10px] bg-gray-100 px-2 py-0.5 rounded-full text-gray-500">Risque: ${((claim.probability_sinistre || 0) * 100).toFixed(0)}%</span>
+                </div>
+            </div>
+        `;
+    }
+
+    const regionCoords = { 'Tunis': [36.8, 10.1], 'Béja': [36.7, 9.1], 'Jendouba': [36.5, 8.7], 'Siliana': [36.0, 9.3], 'Sidi Bouzid': [35.0, 9.4], 'Kairouan': [35.6, 10.0] };
+
+    function initialize() {
+        claimsData.forEach(claim => {
+            const base = regionCoords[claim.region] || tunisiaCenter;
+            const pos = [base[0] + (Math.random() - 0.5) * 0.4, base[1] + (Math.random() - 0.5) * 0.4];
+
+            const color = getStatusColor(claim);
+            const marker = L.marker(pos, {
+                icon: L.divIcon({
+                    className: '',
+                    html: `<div class="marker-icon" style="background: ${color}">📍</div>`,
+                    iconSize: [32, 32],
+                    iconAnchor: [16, 32]
+                })
+            });
+
+            marker.bindPopup(createPopupContent(claim));
+            marker.on('click', () => updateSidebar(claim));
+            marker.claimData = claim;
+            allMarkers.push(marker);
+            markers.addLayer(marker);
+        });
+        map.addLayer(markers);
+        updateStats();
+    }
+
+    function applyFilters() {
+        const reg = document.getElementById('filterRegion').value;
+        const crop = document.getElementById('filterCrop').value;
+        const risk = parseFloat(document.getElementById('filterRisk').value);
+
+        markers.clearLayers();
+        allMarkers.forEach(m => {
+            const c = m.claimData;
+            if ((!reg || c.region === reg) && (!crop || c.culture === crop) && (c.probability_sinistre >= risk)) {
+                markers.addLayer(m);
+            }
+        });
+        updateStats();
+    }
+
+    function updateStats() {
+        let total = 0, pending = 0, amount = 0, high = 0;
+        markers.eachLayer(m => {
+            const c = m.claimData;
+            total++;
+            if ((c.statut || 'En attente') === 'En attente') pending++;
+            amount += (c.montant_indemnisation_tnd || 0);
+            if ((c.probability_sinistre || 0) > 0.7) high++;
+        });
+
+        document.getElementById('statTotal').innerText = total;
+        document.getElementById('statPending').innerText = pending;
+        document.getElementById('statAmount').innerText = (amount / 1000).toFixed(0) + 'K';
+        document.getElementById('statHighRisk').innerText = high;
+    }
+
+    initialize();
+</script>
+{% endblock %}

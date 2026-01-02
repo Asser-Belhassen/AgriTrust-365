@@ -1,0 +1,176 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="dashboard-container">
+    <div class="page-header">
+        <div class="header-content">
+            <h2><i class="fas fa-tachometer-alt"></i> Control Center</h2>
+            <p class="subtitle">Vue globale de la santé du système et des opérations en temps réel.</p>
+        </div>
+        <div class="header-actions">
+            <span class="badge bg-success" style="padding: 10px 15px; font-size: 0.9rem;">
+                <i class="fas fa-check-circle"></i> Système Opérationnel
+            </span>
+        </div>
+    </div>
+
+    <div class="container-fluid" style="padding: 0 2rem;">
+
+        <!-- Top Metrics Row -->
+        <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.5rem; margin-bottom: 2rem;">
+            <!-- Health Monitor -->
+            <div class="glass-card" style="padding: 1.5rem;">
+                <h4 style="font-size: 0.9rem; text-transform: uppercase; color: #888; margin-bottom: 1rem;">System
+                    Health</h4>
+
+                {% for service, info in health.items() %}
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.8rem;">
+                    <span style="font-size: 0.9rem; color: #333;">
+                        {{ service|replace('_', ' ')|title }}
+                    </span>
+                    <div style="text-align: right;">
+                        {% if info.status %}
+                        <span
+                            style="height: 10px; width: 10px; background-color: #4CAF50; border-radius: 50%; display: inline-block; box-shadow: 0 0 5px #4CAF50;"></span>
+                        <span style="font-size: 0.8rem; color: #4CAF50; margin-left: 5px;">{{ info.latency }}</span>
+                        {% else %}
+                        <span
+                            style="height: 10px; width: 10px; background-color: #f44336; border-radius: 50%; display: inline-block; box-shadow: 0 0 5px #f44336; animation: blink 1s infinite;"></span>
+                        {% endif %}
+                    </div>
+                </div>
+                {% if not info.status %}
+                <div
+                    style="font-size: 0.75rem; color: #f44336; background: rgba(244, 67, 54, 0.1); padding: 5px; border-radius: 4px;">
+                    <i class="fas fa-exclamation-triangle"></i> {{ info.error }}
+                </div>
+                {% endif %}
+                {% endfor %}
+            </div>
+
+            <!-- Metrics Cards -->
+            <div class="glass-card text-center"
+                style="padding: 1.5rem; display: flex; flex-direction: column; justify-content: center;">
+                <i class="fas fa-bell fa-2x" style="color: #FF9800; margin-bottom: 10px;"></i>
+                <h3 style="font-size: 2.5rem; margin: 0; color: #333;">{{ metrics.alerts_today }}</h3>
+                <span style="color: #666;">Alertes Aujourd'hui</span>
+            </div>
+
+            <div class="glass-card text-center"
+                style="padding: 1.5rem; display: flex; flex-direction: column; justify-content: center;">
+                <i class="fas fa-clipboard-check fa-2x" style="color: #2196F3; margin-bottom: 10px;"></i>
+                <h3 style="font-size: 2.5rem; margin: 0; color: #333;">{{ metrics.pending_claims }}</h3>
+                <span style="color: #666;">Sinistres en Attente</span>
+            </div>
+
+            <div class="glass-card text-center"
+                style="padding: 1.5rem; display: flex; flex-direction: column; justify-content: center;">
+                <i class="fas fa-file-contract fa-2x" style="color: #9c27b0; margin-bottom: 10px;"></i>
+                <h3 style="font-size: 2.5rem; margin: 0; color: #333;">{{ metrics.active_policies }}</h3>
+                <span style="color: #666;">Polices Actives</span>
+            </div>
+        </div>
+
+        <!-- Main Content Grid -->
+        <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 2rem;">
+
+            <!-- Live Feed -->
+            <div class="glass-card">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+                    <h3><i class="fas fa-stream"></i> Flux d'Activité (Live Feed)</h3>
+                    <button class="btn-primary" style="font-size: 0.8rem; padding: 5px 10px;"
+                        onclick="location.reload()">
+                        <i class="fas fa-sync"></i> Refresh
+                    </button>
+                </div>
+
+                <div style="max-height: 500px; overflow-y: auto;">
+                    <table style="width: 100%; border-collapse: collapse;">
+                        <tbody>
+                            {% for log in logs %}
+                            <tr style="border-bottom: 1px solid rgba(0,0,0,0.05);">
+                                <td style="padding: 12px 0; color: #888; font-size: 0.85rem; width: 150px;">
+                                    {{ log.timestamp.split('T')[1][:8] }} <br>
+                                    <span style="font-size: 0.75rem;">{{ log.timestamp.split('T')[0] }}</span>
+                                </td>
+                                <td style="padding: 12px 10px;">
+                                    <span class="badge" style="font-size: 0.7rem; 
+                                                 background: {% if log.severity == 'SUCCESS' %}#4CAF50{% elif log.severity == 'WARNING' %}#FF9800{% elif log.severity == 'ERROR' %}#f44336{% else %}#2196F3{% endif %};
+                                                 color: white;">
+                                        {{ log.action }}
+                                    </span>
+                                </td>
+                                <td style="padding: 12px 10px;">
+                                    <div style="font-weight: 500; color: #333;">{{ log.details }}</div>
+                                    <div style="font-size: 0.8rem; color: #666;">User: {{ log.actor }}</div>
+                                </td>
+                            </tr>
+                            {% else %}
+                            <tr>
+                                <td colspan="3" class="text-center p-3 text-muted">Aucune activité récente.</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Quick Actions / Status -->
+            <div class="glass-card">
+                <h3 style="margin-bottom: 1.5rem;">Status des Jobs</h3>
+
+                <div style="margin-bottom: 1.5rem;">
+                    <div style="display: flex; justify-content: space-between; margin-bottom: 5px;">
+                        <span style="font-size: 0.9rem;">NDVI Calculation Queue</span>
+                        <span style="font-size: 0.9rem; font-weight: bold;">Idle</span>
+                    </div>
+                    <div style="height: 6px; background: #eee; border-radius: 3px; overflow: hidden;">
+                        <div style="height: 100%; width: 5%; background: #4CAF50;"></div>
+                    </div>
+                </div>
+
+                <div style="margin-bottom: 1.5rem;">
+                    <div style="display: flex; justify-content: space-between; margin-bottom: 5px;">
+                        <span style="font-size: 0.9rem;">SMS Gateway Queue</span>
+                        <span style="font-size: 0.9rem; font-weight: bold;">Processing (4/50)</span>
+                    </div>
+                    <div style="height: 6px; background: #eee; border-radius: 3px; overflow: hidden;">
+                        <div style="height: 100%; width: 35%; background: #2196F3;"></div>
+                    </div>
+                </div>
+
+                <div style="margin-bottom: 1.5rem;">
+                    <div style="display: flex; justify-content: space-between; margin-bottom: 5px;">
+                        <span style="font-size: 0.9rem;">Database Load</span>
+                        <span style="font-size: 0.9rem; font-weight: bold; color: #FF9800;">High (78%)</span>
+                    </div>
+                    <div style="height: 6px; background: #eee; border-radius: 3px; overflow: hidden;">
+                        <div style="height: 100%; width: 78%; background: #FF9800;"></div>
+                    </div>
+                </div>
+
+                <div class="alert alert-info mt-4">
+                    <i class="fas fa-info-circle"></i> Le nœud Sentinel-Hub #3 est en maintenance. Le basculement
+                    automatique est actif.
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    @keyframes blink {
+        0% {
+            opacity: 1;
+        }
+
+        50% {
+            opacity: 0.4;
+        }
+
+        100% {
+            opacity: 1;
+        }
+    }
+</style>
+{% endblock %}

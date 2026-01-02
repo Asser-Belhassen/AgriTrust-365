@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="dashboard-container">
+    <div class="page-header">
+        <div class="header-content">
+            <a href="{{ url_for('claims.index') }}"
+                style="color: #666; text-decoration: none; margin-bottom: 0.5rem; display: block;">
+                <i class="fas fa-arrow-left"></i> Retour au Dashboard
+            </a>
+            <h2><i class="fas fa-history"></i> Chronologie Saisonnière</h2>
+            <p class="subtitle">Historique complet des événements pour l'agriculteur <strong>{{ farmer_id }}</strong>
+            </p>
+        </div>
+        <div class="header-actions">
+            <button class="btn-primary" onclick="window.print()">
+                <i class="fas fa-print"></i> Exporter PDF
+            </button>
+        </div>
+    </div>
+
+    <div class="container" style="max-width: 900px;">
+        <div class="timeline-container" style="position: relative; padding: 2rem 0;">
+            <!-- Vertical Line -->
+            <div
+                style="position: absolute; left: 50px; top: 0; bottom: 0; width: 4px; background: rgba(0,0,0,0.1); border-radius: 2px;">
+            </div>
+
+            {% for event in timeline %}
+            <div class="timeline-item" style="display: flex; margin-bottom: 2rem; position: relative;">
+
+                <!-- Date -->
+                <div style="width: 120px; text-align: right; padding-right: 20px; padding-top: 10px;">
+                    <div style="font-weight: bold; color: #333;">{{ event.date.split('-')[2] }}/{{
+                        event.date.split('-')[1] }}</div>
+                    <div style="font-size: 0.8rem; color: #888;">{{ event.date.split('-')[0] }}</div>
+                </div>
+
+                <!-- Icon -->
+                <div style="width: 60px; display: flex; justify-content: center; z-index: 2;">
+                    <div
+                        style="width: 40px; height: 40px; background: #fff; border: 4px solid 
+                        {% if event.type == 'alert' %}#FF9800
+                        {% elif event.type == 'claim' %}#f44336
+                        {% elif event.type == 'phase' %}#4CAF50
+                        {% elif event.type == 'ndvi' %}#2196F3
+                        {% else %}#9E9E9E{% endif %}; 
+                        border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 1.2rem; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
+                        {{ event.icon }}
+                    </div>
+                </div>
+
+                <!-- Content Card -->
+                <div class="glass-card" style="flex: 1; padding: 1.5rem; margin-left: 20px; 
+                    {% if event.type == 'alert' %}border-left: 5px solid #FF9800;{% endif %}
+                    {% if event.type == 'claim' %}border-left: 5px solid #f44336;{% endif %}
+                    {% if event.type == 'phase' %}border-left: 5px solid #4CAF50;{% endif %}
+                    {% if event.type == 'ndvi' %}border-left: 5px solid #2196F3;{% endif %}
+                    ">
+                    <h4 style="margin: 0 0 0.5rem 0; color: #333;">{{ event.title }}</h4>
+                    <p style="margin: 0; color: #666; font-size: 0.95rem;">{{ event.desc }}</p>
+
+                    {% if event.type == 'ndvi' %}
+                    <div style="margin-top: 10px; height: 6px; background: #eee; border-radius: 3px; width: 100px;">
+                        <div style="height: 100%; width: 65%; background: #2196F3;"></div>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+            {% endfor %}
+
+            <!-- Start Node -->
+            <div class="timeline-item" style="display: flex; margin-bottom: 2rem; position: relative;">
+                <div style="width: 120px;"></div>
+                <div style="width: 60px; display: flex; justify-content: center; z-index: 2;">
+                    <div style="width: 20px; height: 20px; background: #ccc; border-radius: 50%;"></div>
+                </div>
+                <div style="flex: 1; margin-left: 20px; padding-top: 0;">
+                    <span style="color: #999; font-style: italic;">Début de Saison</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
